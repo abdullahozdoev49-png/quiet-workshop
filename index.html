@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#FAF6F0" />
+  <meta name="theme-color" content="#ece6dc" />
   <title>Тихая мастерская</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -29,6 +29,12 @@
       background: var(--bg);
       color: var(--ink);
       font-family: system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.quiet * {
+      transition: none !important;
+      animation: none !important;
     }
 
     .app {
@@ -81,6 +87,15 @@
       padding: 14px;
     }
 
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
     /* Полочки: без карточек, один ряд */
     .shelf {
       display: flex;
@@ -99,27 +114,38 @@
     .tray {
       display: flex;
       align-items: center;
-      justify-content: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
       gap: 10px;
       min-height: 76px;
       padding: 10px;
       border-radius: 12px;
       background: rgba(56, 51, 45, 0.06);
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
     }
 
     .prop {
       width: 52px;
       height: 52px;
       flex: 0 0 52px;
-      cursor: grab;
-      touch-action: none;
+      border-radius: 12px;
+      background: var(--tile);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
-      transition: transform 0.12s ease;
+      transition: transform 0.12s ease, opacity 0.12s ease;
     }
-    .prop.dragging { opacity: 0.55; transform: scale(1.08); }
+    .prop:active { transform: scale(0.94); }
+    .prop.selected {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      background: rgba(108, 122, 99, 0.18);
+    }
 
     /* Парковка */
     .garages {
@@ -145,13 +171,23 @@
       gap: 4px;
       padding: 6px;
       background: rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
+    .garage.occupied {
+      border-style: solid;
+      border-color: var(--accent);
+      background: rgba(108, 122, 99, 0.12);
+    }
+    .garage .slot-icon { font-size: 24px; line-height: 1; }
 
     .queue-box {
       display: flex;
       gap: 10px;
       align-items: center;
       justify-content: center;
+      flex-wrap: wrap;
       padding: 10px;
       border-radius: 12px;
       background: rgba(56, 51, 45, 0.06);
@@ -178,12 +214,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 20px;
+      font-weight: 500;
       cursor: pointer;
       touch-action: manipulation;
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      user-select: none;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
     }
-    .node.matched { border-color: var(--accent); background: rgba(108, 122, 99, 0.18); }
-    .node.hint { border-style: dashed; border-color: var(--accent); }
+    .node.selected {
+      border-color: var(--accent);
+      transform: scale(1.02);
+    }
+    .node.matched {
+      border-color: var(--accent);
+      background: rgba(108, 122, 99, 0.18);
+    }
     .shake { animation: springShake 0.22s ease; }
     @keyframes springShake {
       0%, 100% { transform: translateX(0); }
@@ -196,7 +241,7 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 3;
+      z-index: 1;
     }
 
     /* Модалка настроек */
@@ -225,10 +270,15 @@
       gap: 12px;
     }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .status { font-size: 13px; color: var(--muted); min-height: 18px; }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+      word-break: break-word;
+    }
   </style>
 </head>
-<body>
+<body class="quiet">
   <div class="app">
     <header class="topbar">
       <h1>Тихая мастерская</h1>
@@ -236,29 +286,41 @@
     </header>
 
     <section class="card" aria-label="Полочки">
+      <div class="card-head">
+        <span>Полочка (нажми на предмет)</span>
+        <button class="btn" id="resetShelf" type="button" style="padding:4px 8px;font-size:12px;">Сбросить</button>
+      </div>
       <div class="shelf" id="shelf"></div>
       <div class="tray" id="tray"></div>
     </section>
 
     <section class="card" aria-label="Парковка">
+      <div class="card-head">
+        <span>Парковка (выбери и поставь в место)</span>
+        <button class="btn" id="resetParking" type="button" style="padding:4px 8px;font-size:12px;">Сбросить</button>
+      </div>
       <div class="garages" id="garages">
-        <div class="garage">Место 1</div>
-        <div class="garage">Место 2</div>
-        <div class="garage">Место 3</div>
-        <div class="garage">Место 4</div>
+        <div class="garage" data-slot="0">Место 1</div>
+        <div class="garage" data-slot="1">Место 2</div>
+        <div class="garage" data-slot="2">Место 3</div>
+        <div class="garage" data-slot="3">Место 4</div>
       </div>
       <div class="queue-box" id="queueBox"></div>
     </section>
 
     <section class="card" aria-label="Соединения">
-      <div class="connect-wrap">
-        <div class="connect-grid" id="connectGrid">
-          <div class="node">A1</div>
-          <div class="node">B1</div>
-          <div class="node">A2</div>
-          <div class="node">B2</div>
-        </div>
+      <div class="card-head">
+        <span>Соединения (соедини пары)</span>
+        <button class="btn" id="resetWires" type="button" style="padding:4px 8px;font-size:12px;">Сбросить</button>
+      </div>
+      <div class="connect-wrap" id="connectWrap">
         <svg class="wires" id="wires"></svg>
+        <div class="connect-grid" id="connectGrid">
+          <div class="node" data-side="L" data-pair="1">A1</div>
+          <div class="node" data-side="R" data-pair="1">B1</div>
+          <div class="node" data-side="L" data-pair="2">A2</div>
+          <div class="node" data-side="R" data-pair="2">B2</div>
+        </div>
       </div>
     </section>
   </div>
@@ -298,6 +360,12 @@
     const soundVolumeEl = document.getElementById('soundVolume');
     const statusEl = document.getElementById('syncStatus');
 
+    function applyQuietMode() {
+      document.body.classList.toggle('quiet', quietModeEl.checked);
+    }
+    quietModeEl.addEventListener('change', applyQuietMode);
+    applyQuietMode();
+
     document.getElementById('openSettings').addEventListener('click', () => {
       backdrop.classList.add('open');
     });
@@ -308,32 +376,228 @@
       if (e.target === backdrop) backdrop.classList.remove('open');
     });
 
-    function currentSettings() {
+    /* --- 1. Полочка --- */
+    const shelfEl = document.getElementById('shelf');
+    const trayEl = document.getElementById('tray');
+    const shelfItems = ['🏺', '🪴', '🕯️', '🪵', '📚'];
+
+    function initShelf() {
+      shelfEl.innerHTML = '';
+      trayEl.innerHTML = '';
+      shelfItems.forEach((icon) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'prop';
+        el.textContent = icon;
+        el.addEventListener('click', () => {
+          if (el.parentElement === trayEl) {
+            shelfEl.appendChild(el);
+          } else {
+            trayEl.appendChild(el);
+          }
+        });
+        trayEl.appendChild(el);
+      });
+    }
+    document.getElementById('resetShelf').addEventListener('click', initShelf);
+    initShelf();
+
+    /* --- 2. Парковка --- */
+    const garages = Array.from(document.querySelectorAll('.garage'));
+    const queueBox = document.getElementById('queueBox');
+    const vehicles = ['🚗', '🚙', '🚐', '🚲'];
+    let selectedVehicleBtn = null;
+
+    function initParking() {
+      selectedVehicleBtn = null;
+      queueBox.innerHTML = '';
+      garages.forEach((g, idx) => {
+        g.classList.remove('occupied');
+        g.innerHTML = `Место ${idx + 1}`;
+        g.dataset.icon = '';
+      });
+      vehicles.forEach((icon) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'prop';
+        btn.textContent = icon;
+        btn.addEventListener('click', () => {
+          if (selectedVehicleBtn === btn) {
+            btn.classList.remove('selected');
+            selectedVehicleBtn = null;
+            return;
+          }
+          if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
+          selectedVehicleBtn = btn;
+          btn.classList.add('selected');
+        });
+        queueBox.appendChild(btn);
+      });
+    }
+
+    garages.forEach((g, idx) => {
+      g.addEventListener('click', () => {
+        if (selectedVehicleBtn) {
+          if (g.dataset.icon) {
+            const back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'prop';
+            back.textContent = g.dataset.icon;
+            back.addEventListener('click', () => {
+              if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
+              selectedVehicleBtn = back;
+              back.classList.add('selected');
+            });
+            queueBox.appendChild(back);
+          }
+          const icon = selectedVehicleBtn.textContent;
+          g.dataset.icon = icon;
+          g.classList.add('occupied');
+          g.innerHTML = `<span class="slot-icon">${icon}</span><span>Место ${idx + 1}</span>`;
+          selectedVehicleBtn.remove();
+          selectedVehicleBtn = null;
+        } else if (g.dataset.icon) {
+          const icon = g.dataset.icon;
+          g.dataset.icon = '';
+          g.classList.remove('occupied');
+          g.innerHTML = `Место ${idx + 1}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'prop';
+          btn.textContent = icon;
+          btn.addEventListener('click', () => {
+            if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
+            selectedVehicleBtn = btn;
+            btn.classList.add('selected');
+          });
+          queueBox.appendChild(btn);
+        }
+      });
+    });
+
+    document.getElementById('resetParking').addEventListener('click', initParking);
+    initParking();
+
+    /* --- 3. Соединения --- */
+    const connectWrap = document.getElementById('connectWrap');
+    const wiresSvg = document.getElementById('wires');
+    const nodes = Array.from(document.querySelectorAll('.node'));
+    let activeNode = null;
+    const matchedPairs = new Set();
+
+    function drawWires() {
+      const wrapRect = connectWrap.getBoundingClientRect();
+      wiresSvg.innerHTML = '';
+      matchedPairs.forEach((pairId) => {
+        const left = nodes.find((n) => n.dataset.pair === pairId && n.dataset.side === 'L');
+        const right = nodes.find((n) => n.dataset.pair === pairId && n.dataset.side === 'R');
+        if (!left || !right) return;
+        const lr = left.getBoundingClientRect();
+        const rr = right.getBoundingClientRect();
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', String(lr.left + lr.width / 2 - wrapRect.left));
+        line.setAttribute('y1', String(lr.top + lr.height / 2 - wrapRect.top));
+        line.setAttribute('x2', String(rr.left + rr.width / 2 - wrapRect.left));
+        line.setAttribute('y2', String(rr.top + rr.height / 2 - wrapRect.top));
+        line.setAttribute('stroke', '#6c7a63');
+        line.setAttribute('stroke-width', '4');
+        line.setAttribute('stroke-linecap', 'round');
+        wiresSvg.appendChild(line);
+      });
+    }
+
+    nodes.forEach((node) => {
+      node.addEventListener('click', () => {
+        if (node.classList.contains('matched')) return;
+        if (!activeNode) {
+          activeNode = node;
+          node.classList.add('selected');
+          return;
+        }
+        if (activeNode === node) {
+          node.classList.remove('selected');
+          activeNode = null;
+          return;
+        }
+        const samePair = activeNode.dataset.pair === node.dataset.pair;
+        const diffSide = activeNode.dataset.side !== node.dataset.side;
+        if (samePair && diffSide) {
+          activeNode.classList.remove('selected');
+          activeNode.classList.add('matched');
+          node.classList.add('matched');
+          matchedPairs.add(node.dataset.pair);
+          activeNode = null;
+          drawWires();
+        } else {
+          const prev = activeNode;
+          prev.classList.remove('selected');
+          activeNode = null;
+          if (!quietModeEl.checked) {
+            node.classList.remove('shake');
+            void node.offsetWidth;
+            node.classList.add('shake');
+          }
+        }
+      });
+    });
+
+    document.getElementById('resetWires').addEventListener('click', () => {
+      matchedPairs.clear();
+      activeNode = null;
+      nodes.forEach((n) => n.classList.remove('selected', 'matched', 'shake'));
+      drawWires();
+    });
+    window.addEventListener('resize', drawWires);
+
+    /* --- 4. Облако Supabase --- */
+    function supaHeaders() {
       return {
-        profile_id: PROFILE_ID,
-        quiet_mode: quietModeEl.checked,
-        volume: Number(soundVolumeEl.value),
-        updated_at: new Date().toISOString()
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`
       };
     }
 
     document.getElementById('saveCloud').addEventListener('click', async () => {
       statusEl.textContent = 'Сохраняем...';
+      const payload = {
+        profile_id: PROFILE_ID,
+        quiet_mode: quietModeEl.checked,
+        volume: Number(soundVolumeEl.value),
+        updated_at: new Date().toISOString()
+      };
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/workshop_settings?on_conflict=profile_id`, {
+        // Сначала пробуем обновить существующую запись
+        const patchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/workshop_settings?profile_id=eq.${encodeURIComponent(PROFILE_ID)}`,
+          {
+            method: 'PATCH',
+            headers: { ...supaHeaders(), 'Prefer': 'return=representation' },
+            body: JSON.stringify(payload)
+          }
+        );
+        if (!patchRes.ok) {
+          const errText = await patchRes.text();
+          throw new Error(`HTTP ${patchRes.status}: ${errText}`);
+        }
+        const updated = await patchRes.json();
+        if (Array.isArray(updated) && updated.length > 0) {
+          statusEl.textContent = 'Сохранено в облаке.';
+          return;
+        }
+        // Если записи ещё нет — создаём новую
+        const postRes = await fetch(`${SUPABASE_URL}/rest/v1/workshop_settings`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_KEY,
-            'Authorization': `Bearer ${SUPABASE_KEY}`,
-            'Prefer': 'resolution=merge-duplicates,return=representation'
-          },
-          body: JSON.stringify(currentSettings())
+          headers: { ...supaHeaders(), 'Prefer': 'return=representation' },
+          body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!postRes.ok) {
+          const errText = await postRes.text();
+          throw new Error(`HTTP ${postRes.status}: ${errText}`);
+        }
         statusEl.textContent = 'Сохранено в облаке.';
       } catch (err) {
-        statusEl.textContent = `Не удалось сохранить: ${err.message}`;
+        statusEl.textContent = `Ошибка: ${err.message}`;
       }
     });
 
@@ -342,14 +606,12 @@
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/workshop_settings?profile_id=eq.${encodeURIComponent(PROFILE_ID)}&select=*`,
-          {
-            headers: {
-              'apikey': SUPABASE_KEY,
-              'Authorization': `Bearer ${SUPABASE_KEY}`
-            }
-          }
+          { headers: supaHeaders() }
         );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
         const rows = await res.json();
         if (!rows.length) {
           statusEl.textContent = 'Записей пока нет.';
@@ -357,6 +619,7 @@
         }
         quietModeEl.checked = Boolean(rows[0].quiet_mode);
         soundVolumeEl.value = Number(rows[0].volume ?? 30);
+        applyQuietMode();
         statusEl.textContent = 'Настройки загружены.';
       } catch (err) {
         statusEl.textContent = `Ошибка загрузки: ${err.message}`;
