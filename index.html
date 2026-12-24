@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#ece6dc" />
+  <meta name="theme-color" content="#ece6dc" id="metaThemeColor" />
   <title>Тихая мастерская</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -16,9 +16,30 @@
       --muted: #61594f;
       --accent: #6c7a63;
       --line: #b5aa99;
-      --board: #3b423a;
-      --sand: #dfd3be;
-      --overlay: rgba(20, 18, 16, 0.55);
+      --shelf-bar: #8f7c66;
+      --overlay: rgba(20, 18, 16, 0.52);
+    }
+
+    body[data-theme="sand"] {
+      --bg: #dfd3be;
+      --panel: #d5c7af;
+      --tile: #cabaa0;
+      --ink: #362f26;
+      --muted: #5c5245;
+      --accent: #7a6b52;
+      --line: #a89982;
+      --shelf-bar: #7c6950;
+    }
+
+    body[data-theme="sage"] {
+      --bg: #dfe5dc;
+      --panel: #d3dbd0;
+      --tile: #c7d1c3;
+      --ink: #2c352b;
+      --muted: #525d50;
+      --accent: #566e51;
+      --line: #9fad9a;
+      --shelf-bar: #6b7867;
     }
 
     * { box-sizing: border-box; }
@@ -30,6 +51,7 @@
       color: var(--ink);
       font-family: system-ui, -apple-system, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      transition: background 0.25s ease, color 0.25s ease;
     }
 
     body.quiet * {
@@ -50,7 +72,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       padding: 12px 14px;
       border-radius: 14px;
       background: var(--panel);
@@ -61,6 +83,12 @@
       margin: 0;
       font-size: 18px;
       font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .btn {
@@ -80,6 +108,11 @@
       color: #faf6f0;
     }
 
+    .btn.small {
+      padding: 4px 9px;
+      font-size: 12px;
+    }
+
     .card {
       background: var(--panel);
       border: 1px solid var(--line);
@@ -96,7 +129,7 @@
       color: var(--muted);
     }
 
-    /* Полочки: без карточек, один ряд */
+    /* 1. Полочка: один ряд, без карточек вокруг полки */
     .shelf {
       display: flex;
       align-items: flex-end;
@@ -104,7 +137,7 @@
       gap: 8px;
       min-height: 86px;
       padding: 0 10px 6px;
-      border-bottom: 6px solid #8f7c66;
+      border-bottom: 6px solid var(--shelf-bar);
       margin-bottom: 12px;
       overflow-x: auto;
       scrollbar-width: none;
@@ -144,10 +177,10 @@
     .prop.selected {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
-      background: rgba(108, 122, 99, 0.18);
+      background: rgba(108, 122, 99, 0.2);
     }
 
-    /* Парковка */
+    /* 2. Парковка */
     .garages {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -160,7 +193,7 @@
 
     .garage {
       min-width: 0;
-      min-height: 72px;
+      min-height: 74px;
       border-radius: 12px;
       border: 2px dashed var(--line);
       display: flex;
@@ -178,7 +211,7 @@
     .garage.occupied {
       border-style: solid;
       border-color: var(--accent);
-      background: rgba(108, 122, 99, 0.12);
+      background: rgba(108, 122, 99, 0.14);
     }
     .garage .slot-icon { font-size: 24px; line-height: 1; }
 
@@ -195,7 +228,7 @@
       min-height: 74px;
     }
 
-    /* Соединения */
+    /* 3. Соединения */
     .connect-wrap { position: relative; }
     .connect-grid {
       display: grid;
@@ -229,11 +262,11 @@
       border-color: var(--accent);
       background: rgba(108, 122, 99, 0.18);
     }
-    .shake { animation: springShake 0.22s ease; }
+    .shake { animation: springShake 0.24s ease; }
     @keyframes springShake {
       0%, 100% { transform: translateX(0); }
-      30% { transform: translateX(-4px); }
-      70% { transform: translateX(4px); }
+      30% { transform: translateX(-5px); }
+      70% { transform: translateX(5px); }
     }
     svg.wires {
       position: absolute;
@@ -267,9 +300,22 @@
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    select {
+      border: 1px solid var(--line);
+      background: var(--tile);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 14px;
+    }
     .status {
       font-size: 13px;
       color: var(--muted);
@@ -278,17 +324,20 @@
     }
   </style>
 </head>
-<body class="quiet">
+<body class="quiet" data-theme="warm">
   <div class="app">
     <header class="topbar">
       <h1>Тихая мастерская</h1>
-      <button class="btn" id="openSettings" type="button">Настройки</button>
+      <div class="topbar-actions">
+        <button class="btn small" id="rainQuickToggle" type="button" title="Звук дождя">🌧 Выкл</button>
+        <button class="btn" id="openSettings" type="button">Настройки</button>
+      </div>
     </header>
 
     <section class="card" aria-label="Полочки">
       <div class="card-head">
         <span>Полочка (нажми на предмет)</span>
-        <button class="btn" id="resetShelf" type="button" style="padding:4px 8px;font-size:12px;">Сбросить</button>
+        <button class="btn small" id="resetShelf" type="button">Сбросить</button>
       </div>
       <div class="shelf" id="shelf"></div>
       <div class="tray" id="tray"></div>
@@ -297,7 +346,7 @@
     <section class="card" aria-label="Парковка">
       <div class="card-head">
         <span>Парковка (выбери и поставь в место)</span>
-        <button class="btn" id="resetParking" type="button" style="padding:4px 8px;font-size:12px;">Сбросить</button>
+        <button class="btn small" id="resetParking" type="button">Сбросить</button>
       </div>
       <div class="garages" id="garages">
         <div class="garage" data-slot="0">Место 1</div>
@@ -311,7 +360,7 @@
     <section class="card" aria-label="Соединения">
       <div class="card-head">
         <span>Соединения (соедини пары)</span>
-        <button class="btn" id="resetWires" type="button" style="padding:4px 8px;font-size:12px;">Сбросить</button>
+        <button class="btn small" id="resetWires" type="button">Сбросить</button>
       </div>
       <div class="connect-wrap" id="connectWrap">
         <svg class="wires" id="wires"></svg>
@@ -329,17 +378,34 @@
     <div class="modal">
       <div class="row">
         <h2 id="settingsTitle" style="margin:0;font-size:16px;">Настройки мастерской</h2>
-        <button class="btn" id="closeSettings" type="button">Закрыть</button>
+        <button class="btn small" id="closeSettings" type="button">Закрыть</button>
       </div>
 
       <label class="row">
-        <span>Тихий режим (без анимаций)</span>
-        <input type="checkbox" id="quietMode" checked />
+        <span>Тема</span>
+        <select id="themeSelect">
+          <option value="warm">Тёплая</option>
+          <option value="sand">Песочная</option>
+          <option value="sage">Шалфей</option>
+        </select>
       </label>
 
       <label class="row">
-        <span>Громкость фона</span>
-        <input type="range" id="soundVolume" min="0" max="100" value="30" />
+        <span>Звук дождя</span>
+        <input type="checkbox" id="rainEnabled" />
+      </label>
+
+      <label class="row">
+        <span>Громкость дождя</span>
+        <input type="range" id="rainVolume" min="0" max="100" value="30" />
+      </label>
+
+      <label class="row">
+        <span>Режим ошибок</span>
+        <select id="errModeSelect">
+          <option value="quiet">Тихий (без анимаций)</option>
+          <option value="soft">Мягкий (лёгкое покачивание)</option>
+        </select>
       </label>
 
       <div class="row">
@@ -353,25 +419,131 @@
   <script>
     const SUPABASE_URL = 'https://bcgsdbzywruapdlpbggk.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vyDWUTY8zTFy5wNTG3-DdQ_X_-2GUC3';
-    const PROFILE_ID = 'default-workshop';
+    const USER_ID = '00000000-0000-0000-0000-000000000001';
+    const LOCAL_KEY = 'quiet-workshop-settings-v1';
+
+    const THEME_COLORS = {
+      warm: '#ece6dc',
+      sand: '#dfd3be',
+      sage: '#dfe5dc'
+    };
 
     const backdrop = document.getElementById('settingsBackdrop');
-    const quietModeEl = document.getElementById('quietMode');
-    const soundVolumeEl = document.getElementById('soundVolume');
+    const themeSelect = document.getElementById('themeSelect');
+    const rainEnabledEl = document.getElementById('rainEnabled');
+    const rainVolumeEl = document.getElementById('rainVolume');
+    const errModeSelect = document.getElementById('errModeSelect');
+    const rainQuickToggle = document.getElementById('rainQuickToggle');
+    const metaThemeColor = document.getElementById('metaThemeColor');
     const statusEl = document.getElementById('syncStatus');
 
-    function applyQuietMode() {
-      document.body.classList.toggle('quiet', quietModeEl.checked);
-    }
-    quietModeEl.addEventListener('change', applyQuietMode);
-    applyQuietMode();
+    /* --- Звук дождя (Web Audio API, без внешних файлов) --- */
+    let audioCtx = null;
+    let rainGain = null;
+    let rainSource = null;
 
-    document.getElementById('openSettings').addEventListener('click', () => {
-      backdrop.classList.add('open');
+    function ensureRainAudio() {
+      if (audioCtx) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = new Ctx();
+      const bufferSize = audioCtx.sampleRate * 2;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 2.8;
+      }
+      rainSource = audioCtx.createBufferSource();
+      rainSource.buffer = buffer;
+      rainSource.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 650;
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0;
+
+      rainSource.connect(filter);
+      filter.connect(rainGain);
+      rainGain.connect(audioCtx.destination);
+      rainSource.start();
+    }
+
+    function updateRainAudio() {
+      const enabled = rainEnabledEl.checked;
+      const vol = Number(rainVolumeEl.value) / 100;
+      rainQuickToggle.textContent = enabled ? '🌧 Вкл' : '🌧 Выкл';
+      if (!audioCtx || !rainGain) return;
+      if (enabled && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      rainGain.gain.setTargetAtTime(enabled ? vol * 0.28 : 0, audioCtx.currentTime, 0.12);
+    }
+
+    function getCurrentSettings() {
+      return {
+        theme: themeSelect.value || 'warm',
+        rain_enabled: Boolean(rainEnabledEl.checked),
+        rain_volume: Number(rainVolumeEl.value) / 100,
+        err_mode: errModeSelect.value || 'quiet'
+      };
+    }
+
+    function applySettings(s, persistLocal = true) {
+      const theme = THEME_COLORS[s.theme] ? s.theme : 'warm';
+      themeSelect.value = theme;
+      document.body.dataset.theme = theme;
+      metaThemeColor.setAttribute('content', THEME_COLORS[theme]);
+
+      rainEnabledEl.checked = Boolean(s.rain_enabled);
+      const volPct = Math.round(Math.min(1, Math.max(0, Number(s.rain_volume ?? 0.3))) * 100);
+      rainVolumeEl.value = String(volPct);
+
+      const errMode = s.err_mode === 'soft' ? 'soft' : 'quiet';
+      errModeSelect.value = errMode;
+      document.body.classList.toggle('quiet', errMode === 'quiet');
+
+      updateRainAudio();
+      if (persistLocal) {
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify({
+            theme,
+            rain_enabled: rainEnabledEl.checked,
+            rain_volume: volPct / 100,
+            err_mode: errMode
+          }));
+        } catch {}
+      }
+    }
+
+    function loadLocalSettings() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (!raw) return;
+        applySettings(JSON.parse(raw), false);
+      } catch {}
+    }
+
+    themeSelect.addEventListener('change', () => applySettings(getCurrentSettings()));
+    errModeSelect.addEventListener('change', () => applySettings(getCurrentSettings()));
+    rainVolumeEl.addEventListener('input', () => applySettings(getCurrentSettings()));
+    rainEnabledEl.addEventListener('change', () => {
+      if (rainEnabledEl.checked) ensureRainAudio();
+      applySettings(getCurrentSettings());
     });
-    document.getElementById('closeSettings').addEventListener('click', () => {
-      backdrop.classList.remove('open');
+    rainQuickToggle.addEventListener('click', () => {
+      rainEnabledEl.checked = !rainEnabledEl.checked;
+      if (rainEnabledEl.checked) ensureRainAudio();
+      applySettings(getCurrentSettings());
     });
+
+    document.getElementById('openSettings').addEventListener('click', () => backdrop.classList.add('open'));
+    document.getElementById('closeSettings').addEventListener('click', () => backdrop.classList.remove('open'));
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.classList.remove('open');
     });
@@ -408,73 +580,56 @@
     const vehicles = ['🚗', '🚙', '🚐', '🚲'];
     let selectedVehicleBtn = null;
 
+    function createVehicleButton(icon) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'prop';
+      btn.textContent = icon;
+      btn.addEventListener('click', () => {
+        if (selectedVehicleBtn === btn) {
+          btn.classList.remove('selected');
+          selectedVehicleBtn = null;
+          return;
+        }
+        if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
+        selectedVehicleBtn = btn;
+        btn.classList.add('selected');
+      });
+      return btn;
+    }
+
     function initParking() {
       selectedVehicleBtn = null;
       queueBox.innerHTML = '';
       garages.forEach((g, idx) => {
         g.classList.remove('occupied');
-        g.innerHTML = `Место ${idx + 1}`;
+        g.textContent = `Место ${idx + 1}`;
         g.dataset.icon = '';
       });
-      vehicles.forEach((icon) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'prop';
-        btn.textContent = icon;
-        btn.addEventListener('click', () => {
-          if (selectedVehicleBtn === btn) {
-            btn.classList.remove('selected');
-            selectedVehicleBtn = null;
-            return;
-          }
-          if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
-          selectedVehicleBtn = btn;
-          btn.classList.add('selected');
-        });
-        queueBox.appendChild(btn);
-      });
+      vehicles.forEach((icon) => queueBox.appendChild(createVehicleButton(icon)));
     }
 
     garages.forEach((g, idx) => {
       g.addEventListener('click', () => {
+        const currentIcon = g.dataset.icon || '';
         if (selectedVehicleBtn) {
-          if (g.dataset.icon) {
-            const back = document.createElement('button');
-            back.type = 'button';
-            back.className = 'prop';
-            back.textContent = g.dataset.icon;
-            back.addEventListener('click', () => {
-              if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
-              selectedVehicleBtn = back;
-              back.classList.add('selected');
-            });
-            queueBox.appendChild(back);
+          const nextIcon = selectedVehicleBtn.textContent;
+          if (currentIcon) {
+            queueBox.appendChild(createVehicleButton(currentIcon));
           }
-          const icon = selectedVehicleBtn.textContent;
-          g.dataset.icon = icon;
+          g.dataset.icon = nextIcon;
           g.classList.add('occupied');
-          g.innerHTML = `<span class="slot-icon">${icon}</span><span>Место ${idx + 1}</span>`;
+          g.innerHTML = `<span class="slot-icon">${nextIcon}</span><span>Место ${idx + 1}</span>`;
           selectedVehicleBtn.remove();
           selectedVehicleBtn = null;
-        } else if (g.dataset.icon) {
-          const icon = g.dataset.icon;
+        } else if (currentIcon) {
           g.dataset.icon = '';
           g.classList.remove('occupied');
-          g.innerHTML = `Место ${idx + 1}`;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'prop';
-          btn.textContent = icon;
-          btn.addEventListener('click', () => {
-            if (selectedVehicleBtn) selectedVehicleBtn.classList.remove('selected');
-            selectedVehicleBtn = btn;
-            btn.classList.add('selected');
-          });
-          queueBox.appendChild(btn);
+          g.textContent = `Место ${idx + 1}`;
+          queueBox.appendChild(createVehicleButton(currentIcon));
         }
       });
     });
-
     document.getElementById('resetParking').addEventListener('click', initParking);
     initParking();
 
@@ -499,7 +654,7 @@
         line.setAttribute('y1', String(lr.top + lr.height / 2 - wrapRect.top));
         line.setAttribute('x2', String(rr.left + rr.width / 2 - wrapRect.left));
         line.setAttribute('y2', String(rr.top + rr.height / 2 - wrapRect.top));
-        line.setAttribute('stroke', '#6c7a63');
+        line.setAttribute('stroke', 'var(--accent)');
         line.setAttribute('stroke-width', '4');
         line.setAttribute('stroke-linecap', 'round');
         wiresSvg.appendChild(line);
@@ -532,7 +687,7 @@
           const prev = activeNode;
           prev.classList.remove('selected');
           activeNode = null;
-          if (!quietModeEl.checked) {
+          if (errModeSelect.value === 'soft') {
             node.classList.remove('shake');
             void node.offsetWidth;
             node.classList.add('shake');
@@ -558,18 +713,43 @@
       };
     }
 
+    async function loadCloud(silent = false) {
+      if (!silent) statusEl.textContent = 'Загружаем...';
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/workshop_settings?user_id=eq.${encodeURIComponent(USER_ID)}&select=*`,
+          { headers: supaHeaders() }
+        );
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+        const rows = await res.json();
+        if (!rows.length) {
+          if (!silent) statusEl.textContent = 'Записей пока нет.';
+          return;
+        }
+        applySettings(rows[0]);
+        if (!silent) statusEl.textContent = 'Настройки загружены.';
+      } catch (err) {
+        if (!silent) statusEl.textContent = `Ошибка загрузки: ${err.message}`;
+      }
+    }
+
     document.getElementById('saveCloud').addEventListener('click', async () => {
       statusEl.textContent = 'Сохраняем...';
+      const s = getCurrentSettings();
       const payload = {
-        profile_id: PROFILE_ID,
-        quiet_mode: quietModeEl.checked,
-        volume: Number(soundVolumeEl.value),
+        user_id: USER_ID,
+        theme: s.theme,
+        rain_enabled: s.rain_enabled,
+        rain_volume: s.rain_volume,
+        err_mode: s.err_mode,
         updated_at: new Date().toISOString()
       };
       try {
-        // Сначала пробуем обновить существующую запись
         const patchRes = await fetch(
-          `${SUPABASE_URL}/rest/v1/workshop_settings?profile_id=eq.${encodeURIComponent(PROFILE_ID)}`,
+          `${SUPABASE_URL}/rest/v1/workshop_settings?user_id=eq.${encodeURIComponent(USER_ID)}`,
           {
             method: 'PATCH',
             headers: { ...supaHeaders(), 'Prefer': 'return=representation' },
@@ -585,7 +765,6 @@
           statusEl.textContent = 'Сохранено в облаке.';
           return;
         }
-        // Если записи ещё нет — создаём новую
         const postRes = await fetch(`${SUPABASE_URL}/rest/v1/workshop_settings`, {
           method: 'POST',
           headers: { ...supaHeaders(), 'Prefer': 'return=representation' },
@@ -601,30 +780,10 @@
       }
     });
 
-    document.getElementById('loadCloud').addEventListener('click', async () => {
-      statusEl.textContent = 'Загружаем...';
-      try {
-        const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/workshop_settings?profile_id=eq.${encodeURIComponent(PROFILE_ID)}&select=*`,
-          { headers: supaHeaders() }
-        );
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
-        const rows = await res.json();
-        if (!rows.length) {
-          statusEl.textContent = 'Записей пока нет.';
-          return;
-        }
-        quietModeEl.checked = Boolean(rows[0].quiet_mode);
-        soundVolumeEl.value = Number(rows[0].volume ?? 30);
-        applyQuietMode();
-        statusEl.textContent = 'Настройки загружены.';
-      } catch (err) {
-        statusEl.textContent = `Ошибка загрузки: ${err.message}`;
-      }
-    });
+    document.getElementById('loadCloud').addEventListener('click', () => loadCloud(false));
+
+    loadLocalSettings();
+    loadCloud(true);
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
