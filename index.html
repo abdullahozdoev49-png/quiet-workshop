@@ -191,6 +191,7 @@
       cursor: pointer;
       min-height: 78px;
       background: transparent;
+      color: var(--ink);
     }
     .garage-slot.selected { outline: 3px solid var(--accent); }
 
@@ -554,7 +555,7 @@
     const SUPABASE_URL = 'https://bcgsdbzywruapdlpbggk.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vyDWUTY8zTFy5wNTG3-DdQ_X_-2GUC3';
     const USER_ID = '00000000-0000-0000-0000-000000000001';
-    const LOCAL_KEY = 'quiet-workshop-v4-settings';
+    const LOCAL_KEY = 'quiet-workshop-v5-settings';
     const THEME_HEX = { warm: '#ece6dc', sand: '#dfd3be', sage: '#dfe5dc' };
 
     const state = { theme: 'warm', rain_enabled: false, rain_volume: 0.3, err_mode: 'quiet', lockA: 5, lockB: 2 };
@@ -977,7 +978,13 @@
         if (isLead) {
           btn.addEventListener('pointerdown', (e) => {
             btn.setPointerCapture(e.pointerId);
-            draggingCar = { el: btn, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
+            draggingCar = {
+              el: btn,
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              moved: false
+            };
           });
 
           btn.addEventListener('pointermove', (e) => {
