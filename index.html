@@ -192,27 +192,103 @@
       min-height: 78px;
       background: transparent;
     }
-    .parking-lane {
-      position: relative;
-      height: 290px;
-      border-radius: 14px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      overflow: hidden;
-      touch-action: none;
-    }
-    .car-token {
+        .branch-svg {
       position: absolute;
-      left: 50%;
-      transform: translate(-50%, 0);
-      background: transparent;
-      border: none;
-      padding: 4px;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .queue-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 14px;
+      gap: 10px;
+    }
+
+    .car-token {
+      border: 2px solid rgba(56, 51, 45, 0.24);
+      border-radius: 18px;
+      padding: 6px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: grab;
       touch-action: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
     }
-    .car-token.selected { outline: 2px dashed var(--accent); border-radius: 14px; }
-    .pocket-row {
+
+    .car-token.lead {
+      transform: scale(1.06);
+      box-shadow: 0 4px 12px rgba(56, 51, 45, 0.12);
+    }
+
+    .car-token.queued {
+      opacity: 0.72;
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    .car-token.gentle-back {
+      transform: translateX(-4px);
+    }
+    .branch-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .queue-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 14px;
+      gap: 10px;
+    }
+
+    .car-token {
+      border: 2px solid rgba(56, 51, 45, 0.24);
+      border-radius: 18px;
+      padding: 6px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .car-token.lead {
+      transform: scale(1.06);
+      box-shadow: 0 4px 12px rgba(56, 51, 45, 0.12);
+    }
+
+    .car-token.queued {
+      opacity: 0.72;
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    .car-token.gentle-back {
+      transform: translateX(-4px);
+    }
+
       display: flex;
       align-items: center;
       gap: 10px;
