@@ -178,7 +178,7 @@
     }
     .swatch.active { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-    /* 3. Парковка: пробка снизу и 4 ответвления */
+    /* 3. Парковка: пробка снизу, 4 ответвления и живой след траектории */
     .garages-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .garage-slot {
       border-radius: 14px;
@@ -192,12 +192,17 @@
       min-height: 78px;
       background: transparent;
       color: var(--ink);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .garage-slot.selected { outline: 3px solid var(--accent); }
+    .garage-slot.target-ready {
+      outline: 3px solid var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(56, 51, 45, 0.12);
+    }
 
     .parking-lane {
       position: relative;
-      height: 290px;
+      height: 300px;
       border-radius: 14px;
       border: 1px solid var(--line);
       background: var(--bg);
@@ -225,6 +230,7 @@
       justify-content: flex-end;
       padding-bottom: 14px;
       gap: 10px;
+      pointer-events: none;
     }
 
     .car-token {
@@ -236,6 +242,7 @@
       justify-content: center;
       cursor: grab;
       touch-action: none;
+      pointer-events: auto;
       transition: transform 0.22s ease, opacity 0.22s ease;
     }
 
@@ -243,40 +250,110 @@
       transform: scale(1.06);
       box-shadow: 0 4px 12px rgba(56, 51, 45, 0.12);
     }
-
+    .car-token.dragging {
+      transition: none;
+      cursor: grabbing;
+      z-index: 10;
+    }
     .car-token.queued {
       opacity: 0.72;
       transform: scale(0.92);
       pointer-events: none;
     }
-
     .car-token.gentle-back {
-      transform: translateX(-4px);
+      transform: translateX(-5px);
     }
 
-    /* 4. Полка без плашек */
+    /* 4. Полка с маленькими рисуночками и открытой коробочкой */
     .shelf-rows { display: flex; flex-direction: column; gap: 10px; }
     .shelf-row {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 8px 6px 10px;
+      padding: 8px 10px 10px;
       border-bottom: 4px solid var(--shelf);
       cursor: pointer;
-      min-height: 68px;
+      min-height: 62px;
+      border-radius: 10px 10px 0 0;
+      transition: background 0.18s ease;
     }
-    .shelf-row.hint { outline: 2px dashed var(--accent); border-radius: 10px; }
-    .shelf-items { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .shelf-row.hint { outline: 2px dashed var(--accent); background: rgba(108, 122, 99, 0.1); }
+    .shelf-row.drop-target { background: rgba(108, 122, 99, 0.18); }
+    .shelf-anchor {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 252, 245, 0.55);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .shelf-items { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .shelf-mini {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 252, 245, 0.75);
+      border: 1px solid rgba(56, 51, 45, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .box-dock {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding-top: 8px;
+      gap: 14px;
+      padding-top: 10px;
       flex-wrap: wrap;
     }
 
-    /* 5. Соединения: только рисунки, без плашек */
+    .open-box-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: transform 0.18s ease;
+    }
+    .open-box-btn:active { transform: scale(0.96); }
+
+    .popout-slot {
+      min-width: 66px;
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .popout-item {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #f8f5ef;
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 4px 12px rgba(56, 51, 45, 0.12);
+      animation: popOut 0.24s ease-out;
+    }
+    .popout-item.dragging { cursor: grabbing; transition: none; z-index: 30; }
+    @keyframes popOut {
+      0% { transform: translateY(18px) scale(0.8); opacity: 0.4; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* 5. Соединения */
     .connect-arena {
       position: relative;
       display: grid;
@@ -324,6 +401,27 @@
       65% { transform: translateX(3px); }
       100% { transform: translateX(0); }
     }
+
+    /* 7. Пальчики: кнопки-иконки форм и зелёный финал */
+    .trace-shapes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .trace-shape-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .trace-shape-btn.active {
+      border-color: var(--accent);
+      border-width: 2.5px;
+      background: rgba(108, 122, 99, 0.16);
+    }
+    .trace-done-glow { box-shadow: inset 0 0 0 3px rgba(92, 148, 98, 0.65); }
 
     .backdrop {
       position: fixed;
@@ -422,7 +520,7 @@
       </div>
     </section>
 
-    <!-- 3. Парковка: пробка снизу и 4 ответвления -->
+    <!-- 3. Парковка -->
     <section class="stage hidden" id="mod-parking">
       <div class="stage-head">
         <h2 class="stage-title">Парковка</h2>
@@ -443,8 +541,15 @@
       </div>
       <div class="shelf-rows" id="shelfRows"></div>
       <div class="box-dock">
-        <button class="btn primary" id="boxPullBtn" type="button">Коробка</button>
-        <div id="activeShelfItem"></div>
+        <button class="open-box-btn" id="boxPullBtn" type="button" aria-label="Открыть коробку">
+          <svg width="88" height="64" viewBox="0 0 88 64" aria-hidden="true">
+            <polygon points="10,20 26,8 44,18 24,26" fill="#dec8a9" stroke="#6d5841" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="78,20 62,8 44,18 64,26" fill="#dec8a9" stroke="#6d5841" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="14,24 74,24 68,56 20,56" fill="#cbb08c" stroke="#6d5841" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M14,24 L44,34 L74,24" fill="none" stroke="#6d5841" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="popout-slot" id="activeShelfItem"></div>
         <span class="stage-sub" id="shelfRemaining">0</span>
       </div>
     </section>
@@ -483,17 +588,10 @@
     <!-- 7. Тренажёр пальчиков -->
     <section class="stage hidden" id="mod-trace">
       <div class="stage-head">
-        <select id="traceShapeSelect">
-          <option value="line">Прямая</option>
-          <option value="wave">Волна</option>
-          <option value="zigzag">Зигзаг</option>
-          <option value="oval">Овал</option>
-          <option value="spiral">Спираль</option>
-          <option value="steps">Ступени</option>
-        </select>
-        <button class="btn small" id="traceClearBtn" type="button">Очистить</button>
+        <div class="trace-shapes" id="traceShapeButtons" role="group" aria-label="Форма линии"></div>
+        <button class="btn small" id="traceClearBtn" type="button">Заново</button>
       </div>
-      <div class="panel-box">
+      <div class="panel-box" id="traceBox">
         <canvas class="draw-surface" id="traceCanvas"></canvas>
       </div>
     </section>
@@ -555,13 +653,12 @@
     const SUPABASE_URL = 'https://bcgsdbzywruapdlpbggk.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vyDWUTY8zTFy5wNTG3-DdQ_X_-2GUC3';
     const USER_ID = '00000000-0000-0000-0000-000000000001';
-    const LOCAL_KEY = 'quiet-workshop-v5-settings';
+    const LOCAL_KEY = 'quiet-workshop-v7-settings';
     const THEME_HEX = { warm: '#ece6dc', sand: '#dfd3be', sage: '#dfe5dc' };
 
     const state = { theme: 'warm', rain_enabled: false, rain_volume: 0.3, err_mode: 'quiet', lockA: 5, lockB: 2 };
 
-    /* Контурная графика SVG (без лиц и глаз) */
-    function iconSvg(kind, stroke = '#38332d') {
+    function iconSvg(kind, stroke = '#38332d', size = 44) {
       const shapes = {
         cup: '<path d="M12 22h20v8a10 10 0 0 1-20 0v-8z"/><path d="M32 24h4a5 5 0 0 1 0 10h-4"/>',
         saucer: '<ellipse cx="24" cy="30" rx="16" ry="5"/><ellipse cx="24" cy="28" rx="8" ry="2.5"/>',
@@ -611,7 +708,7 @@
         potPlant: '<path d="M15 27h18l-2 11H17l-2-11z"/><path d="M24 27V16M18 20l6 2 6-3"/>',
         car: '<path d="M11 30h26l-3-8H14l-3 8z"/><circle cx="17" cy="32" r="3.5"/><circle cx="31" cy="32" r="3.5"/>'
       };
-      return `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[kind] || shapes.cup}</svg>`;
+      return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[kind] || shapes.cup}</svg>`;
     }
 
     function carSvg(color, stroke = '#38332d') {
@@ -850,7 +947,7 @@
     document.getElementById('sandFsBtn').addEventListener('click', () => { sandBox.classList.add('fullscreen-mode'); document.getElementById('sandExitFsBtn').classList.remove('hidden'); requestAnimationFrame(flattenSand); });
     document.getElementById('sandExitFsBtn').addEventListener('click', () => { sandBox.classList.remove('fullscreen-mode'); document.getElementById('sandExitFsBtn').classList.add('hidden'); requestAnimationFrame(flattenSand); });
 
-    /* 3. Парковка: пробка снизу + 4 ответвления */
+    /* 3. Парковка: пробка снизу + 4 ответвления + ведение по траектории */
     const GARAGE_DEFS = [
       { id: 'sage', color: '#c8d5c2' },
       { id: 'sand', color: '#e6d8be' },
@@ -860,19 +957,16 @@
 
     let garageCounts = [0, 0, 0, 0];
     let trafficQueue = [];
-    let selectedGarageIdx = null;
     let draggingCar = null;
+    let tracePoints = [];
 
     function buildParkingStream() {
       garageCounts = [0, 0, 0, 0];
-      selectedGarageIdx = null;
       draggingCar = null;
-
+      tracePoints = [];
       const deck = [];
       GARAGE_DEFS.forEach((g) => {
-        for (let i = 0; i < 4; i++) {
-          deck.push({ id: `${g.id}-${i}-${Math.random().toString(36).slice(2, 6)}`, type: g.id, color: g.color });
-        }
+        for (let i = 0; i < 4; i++) deck.push({ id: `${g.id}-${i}-${Math.random().toString(36).slice(2, 6)}`, type: g.id, color: g.color });
       });
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -884,29 +978,22 @@
       requestAnimationFrame(drawParkingBranches);
     }
 
-    function renderGarages() {
+    function renderGarages(highlightIdx = -1) {
       const row = document.getElementById('garagesRow');
       row.innerHTML = '';
       GARAGE_DEFS.forEach((g, idx) => {
         const slot = document.createElement('button');
         slot.type = 'button';
-        slot.className = 'garage-slot' + (selectedGarageIdx === idx ? ' selected' : '');
+        slot.className = 'garage-slot' + (idx === highlightIdx ? ' target-ready' : '');
         slot.style.background = g.color;
         slot.dataset.slot = String(idx);
         slot.innerHTML = `${carSvg('#f5f1ea')}<span>${garageCounts[idx]}/4</span>`;
         slot.addEventListener('click', () => {
           const lead = trafficQueue[0];
-          if (!lead) return;
-          if (lead.type === g.id) {
-            tryParkLeadInGarage(idx);
-          } else {
-            selectedGarageIdx = idx;
-            renderGarages();
-          }
+          if (lead && lead.type === g.id) tryParkLeadInGarage(idx);
         });
         row.appendChild(slot);
       });
-      requestAnimationFrame(drawParkingBranches);
     }
 
     function tryParkLeadInGarage(idx) {
@@ -914,12 +1001,12 @@
       if (!lead) return false;
       const def = GARAGE_DEFS[idx];
       if (lead.type !== def.id || garageCounts[idx] >= 4) return false;
-
       trafficQueue.shift();
       garageCounts[idx] += 1;
-      selectedGarageIdx = null;
+      tracePoints = [];
       renderGarages();
       renderTrafficQueue();
+      requestAnimationFrame(drawParkingBranches);
       return true;
     }
 
@@ -928,7 +1015,6 @@
       const svg = document.getElementById('branchSvg');
       const row = document.getElementById('garagesRow');
       if (!lane || !svg || !row) return;
-
       const lr = lane.getBoundingClientRect();
       const slots = Array.from(row.querySelectorAll('.garage-slot'));
       const lead = trafficQueue[0];
@@ -941,7 +1027,6 @@
         const endX = Math.max(16, Math.min(lr.width - 16, sr.left + sr.width / 2 - lr.left));
         const midY = lr.height * 0.42;
         const isTarget = lead && lead.type === GARAGE_DEFS[idx].id;
-
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', `M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY * 0.55}, ${endX} 0`);
         path.setAttribute('fill', 'none');
@@ -949,23 +1034,33 @@
         path.setAttribute('stroke-width', isTarget ? '7' : '4');
         path.setAttribute('stroke-dasharray', isTarget ? 'none' : '7 7');
         path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('opacity', isTarget ? '0.95' : '0.55');
+        path.setAttribute('opacity', isTarget ? '0.95' : '0.52');
         svg.appendChild(path);
       });
+
+      if (tracePoints.length > 1 && lead) {
+        const d = tracePoints.map((p, i) => `${i ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const trail = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        trail.setAttribute('d', d);
+        trail.setAttribute('fill', 'none');
+        trail.setAttribute('stroke', '#38332d');
+        trail.setAttribute('stroke-width', '5');
+        trail.setAttribute('stroke-linecap', 'round');
+        trail.setAttribute('opacity', '0.36');
+        svg.appendChild(trail);
+      }
     }
 
     function renderTrafficQueue() {
       const stage = document.getElementById('queueStage');
       stage.innerHTML = '';
-
       if (!trafficQueue.length) {
         const done = document.createElement('div');
         done.className = 'stage-sub';
-        done.textContent = 'Все гаражи заполнены';
+        done.textContent = '✓';
         stage.appendChild(done);
         return;
       }
-
       const visible = trafficQueue.slice(0, 4).reverse();
       visible.forEach((car, revIdx) => {
         const isLead = revIdx === visible.length - 1;
@@ -978,33 +1073,44 @@
         if (isLead) {
           btn.addEventListener('pointerdown', (e) => {
             btn.setPointerCapture(e.pointerId);
-            draggingCar = {
-              el: btn,
-              pointerId: e.pointerId,
-              startX: e.clientX,
-              startY: e.clientY,
-              moved: false
-            };
+            btn.classList.add('dragging');
+            const lr = document.getElementById('parkingLane').getBoundingClientRect();
+            tracePoints = [{ x: e.clientX - lr.left, y: e.clientY - lr.top }];
+            draggingCar = { el: btn, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
           });
 
           btn.addEventListener('pointermove', (e) => {
             if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
             const dx = e.clientX - draggingCar.startX;
             const dy = e.clientY - draggingCar.startY;
-            if (Math.hypot(dx, dy) > 8) draggingCar.moved = true;
-            btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+            if (Math.hypot(dx, dy) > 6) draggingCar.moved = true;
+            btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+            const lr = document.getElementById('parkingLane').getBoundingClientRect();
+            tracePoints.push({ x: e.clientX - lr.left, y: e.clientY - lr.top });
+            drawParkingBranches();
+
+            const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
+            const hoverIdx = slots.findIndex((slot) => {
+              const r = slot.getBoundingClientRect();
+              return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY <= r.bottom + 36;
+            });
+            slots.forEach((s, i) => s.classList.toggle('target-ready', i === hoverIdx));
           });
 
           const finishDrag = (e) => {
             if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
             const moved = draggingCar.moved;
+            btn.classList.remove('dragging');
             draggingCar = null;
 
             const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
             const hitIdx = slots.findIndex((slot) => {
               const r = slot.getBoundingClientRect();
-              return e.clientX >= r.left - 10 && e.clientX <= r.right + 10 && e.clientY <= r.bottom + 24;
+              return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY <= r.bottom + 36;
             });
+            slots.forEach((s) => s.classList.remove('target-ready'));
+            tracePoints = [];
+            drawParkingBranches();
 
             if (hitIdx >= 0 && tryParkLeadInGarage(hitIdx)) return;
 
@@ -1018,7 +1124,6 @@
           btn.addEventListener('pointerup', finishDrag);
           btn.addEventListener('pointercancel', finishDrag);
         }
-
         stage.appendChild(btn);
       });
     }
@@ -1027,47 +1132,110 @@
     window.addEventListener('resize', drawParkingBranches);
     buildParkingStream();
 
-    /* 4. Полка */
+    /* 4. Полка (маленькие рисунки + открытая коробка + перетаскивание/нажатие) */
     const SHELF_SETS = [
       [{ anchor: 'tower', items: ['tower', 'tower', 'tower'] }, { anchor: 'ball', items: ['ball', 'ball', 'ball'] }, { anchor: 'potPlant', items: ['potPlant', 'potPlant', 'potPlant'] }, { anchor: 'car', items: ['car', 'car', 'car'] }],
       [{ anchor: 'cup', items: ['saucer', 'spoon', 'bowl'] }, { anchor: 'book', items: ['bookmark', 'book', 'bookmark'] }, { anchor: 'hat', items: ['scarf', 'sock', 'scarf'] }, { anchor: 'key', items: ['lock', 'key', 'lock'] }],
       [{ anchor: 'tree', items: ['leaf', 'acorn', 'branch'] }, { anchor: 'cloud', items: ['drops', 'moon', 'star'] }, { anchor: 'jar', items: ['lid', 'can', 'lid'] }, { anchor: 'box', items: ['stamp', 'env', 'paper'] }]
     ];
     let shelfSetIdx = 0, shelfPool = [], shelfActive = null, shelfPlaced = [[], [], [], []], shelfMisses = [0, 0, 0, 0];
+    let shelfDrag = null;
+
     function initShelfSet() {
       const set = SHELF_SETS[shelfSetIdx];
       document.getElementById('shelfSetLabel').textContent = `${shelfSetIdx + 1} / ${SHELF_SETS.length}`;
       shelfPlaced = [[], [], [], []]; shelfMisses = [0, 0, 0, 0]; shelfActive = null; shelfPool = [];
       set.forEach((row, rIdx) => row.items.forEach((icon) => shelfPool.push({ rowIdx: rIdx, icon })));
       shelfPool.sort(() => Math.random() - 0.5);
-      document.getElementById('activeShelfItem').innerHTML = '';
       renderShelf();
     }
+
+    function placeShelfItem(rIdx) {
+      if (!shelfActive) return false;
+      if (shelfActive.rowIdx === rIdx) {
+        shelfPlaced[rIdx].push(shelfActive.icon);
+        shelfActive = null;
+        if (!shelfPool.length) {
+          shelfSetIdx = (shelfSetIdx + 1) % SHELF_SETS.length;
+          initShelfSet();
+          return true;
+        }
+        renderShelf();
+        return true;
+      }
+      shelfMisses[shelfActive.rowIdx] += 1;
+      renderShelf();
+      return false;
+    }
+
     function renderShelf() {
-      const set = SHELF_SETS[shelfSetIdx], rowsEl = document.getElementById('shelfRows'); rowsEl.innerHTML = '';
+      const set = SHELF_SETS[shelfSetIdx], rowsEl = document.getElementById('shelfRows');
+      rowsEl.innerHTML = '';
       set.forEach((row, rIdx) => {
         const el = document.createElement('div');
+        el.dataset.row = String(rIdx);
         el.className = 'shelf-row' + (shelfActive && shelfActive.rowIdx === rIdx && shelfMisses[rIdx] >= 2 ? ' hint' : '');
-        const anchor = document.createElement('div'); anchor.innerHTML = iconSvg(row.anchor, '#566e51');
-        const items = document.createElement('div'); items.className = 'shelf-items';
-        shelfPlaced[rIdx].forEach((ic) => { const d = document.createElement('div'); d.innerHTML = iconSvg(ic); items.appendChild(d); });
-        el.append(anchor, items);
-        el.addEventListener('click', () => {
-          if (!shelfActive) return;
-          if (shelfActive.rowIdx === rIdx) {
-            shelfPlaced[rIdx].push(shelfActive.icon); shelfActive = null; document.getElementById('activeShelfItem').innerHTML = '';
-            if (!shelfPool.length) { shelfSetIdx = (shelfSetIdx + 1) % SHELF_SETS.length; initShelfSet(); return; }
-            renderShelf();
-          } else { shelfMisses[shelfActive.rowIdx] += 1; renderShelf(); }
+        const anchor = document.createElement('div');
+        anchor.className = 'shelf-anchor';
+        anchor.innerHTML = iconSvg(row.anchor, '#566e51', 34);
+        const items = document.createElement('div');
+        items.className = 'shelf-items';
+        shelfPlaced[rIdx].forEach((ic) => {
+          const d = document.createElement('div');
+          d.className = 'shelf-mini';
+          d.innerHTML = iconSvg(ic, '#38332d', 28);
+          items.appendChild(d);
         });
+        el.append(anchor, items);
+        el.addEventListener('click', () => placeShelfItem(rIdx));
         rowsEl.appendChild(el);
       });
+
+      const slot = document.getElementById('activeShelfItem');
+      slot.innerHTML = '';
+      if (shelfActive) {
+        const card = document.createElement('div');
+        card.className = 'popout-item';
+        card.innerHTML = iconSvg(shelfActive.icon, '#566e51', 42);
+        card.addEventListener('pointerdown', (e) => {
+          card.setPointerCapture(e.pointerId);
+          card.classList.add('dragging');
+          shelfDrag = { el: card, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY };
+        });
+        card.addEventListener('pointermove', (e) => {
+          if (!shelfDrag || shelfDrag.pointerId !== e.pointerId) return;
+          const dx = e.clientX - shelfDrag.startX, dy = e.clientY - shelfDrag.startY;
+          card.style.transform = `translate(${dx}px, ${dy}px)`;
+          document.querySelectorAll('#shelfRows .shelf-row').forEach((rowEl) => {
+            const r = rowEl.getBoundingClientRect();
+            const over = e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8 && e.clientX >= r.left && e.clientX <= r.right;
+            rowEl.classList.toggle('drop-target', over);
+          });
+        });
+        const endShelfDrag = (e) => {
+          if (!shelfDrag || shelfDrag.pointerId !== e.pointerId) return;
+          card.classList.remove('dragging');
+          shelfDrag = null;
+          const rows = Array.from(document.querySelectorAll('#shelfRows .shelf-row'));
+          const hit = rows.findIndex((rowEl) => {
+            const r = rowEl.getBoundingClientRect();
+            return e.clientY >= r.top - 10 && e.clientY <= r.bottom + 10;
+          });
+          rows.forEach((rowEl) => rowEl.classList.remove('drop-target'));
+          if (hit >= 0 && placeShelfItem(hit)) return;
+          card.style.transform = '';
+        };
+        card.addEventListener('pointerup', endShelfDrag);
+        card.addEventListener('pointercancel', endShelfDrag);
+        slot.appendChild(card);
+      }
+
       document.getElementById('shelfRemaining').textContent = String(shelfPool.length + (shelfActive ? 1 : 0));
     }
+
     document.getElementById('boxPullBtn').addEventListener('click', () => {
       if (!shelfActive && shelfPool.length) {
         shelfActive = shelfPool.pop();
-        document.getElementById('activeShelfItem').innerHTML = iconSvg(shelfActive.icon, '#6c7a63');
         renderShelf();
       }
     });
@@ -1092,12 +1260,12 @@
       leftEl.innerHTML = ''; rightEl.innerHTML = '';
       const orderRight = pairs.map((_, i) => i).sort(() => Math.random() - 0.5);
       pairs.forEach((p, i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.i = String(i); b.innerHTML = iconSvg(p[0]);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.i = String(i); b.innerHTML = iconSvg(p[0], '#38332d', 48);
         b.addEventListener('click', () => { if (!matchedSet.has(i)) { selectedLeft = selectedLeft === i ? null : i; syncConnectClasses(); } });
         leftEl.appendChild(b);
       });
       orderRight.forEach((i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.r = String(i); b.innerHTML = iconSvg(pairs[i][1]);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.r = String(i); b.innerHTML = iconSvg(pairs[i][1], '#38332d', 48);
         b.addEventListener('click', () => {
           if (selectedLeft === null || matchedSet.has(i)) return;
           if (selectedLeft === i) { matchedSet.add(i); selectedLeft = null; syncConnectClasses(); drawConnectLines(); }
@@ -1134,36 +1302,178 @@
     document.getElementById('connectNextBtn').addEventListener('click', () => { connectIdx = (connectIdx + 1) % CONNECT_SETS.length; renderConnect(); });
     window.addEventListener('resize', drawConnectLines); renderConnect();
 
-    /* 7. Тренажёр пальчиков */
-    const traceCanvas = document.getElementById('traceCanvas'), traceCtx = traceCanvas.getContext('2d'), traceSelect = document.getElementById('traceShapeSelect');
-    const trail = []; let traceDown = false;
+    /* 7. Тренажёр пальчиков: ползунок по линии, без кривых, зелёный финал */
+    const traceCanvas = document.getElementById('traceCanvas');
+    const traceCtx = traceCanvas.getContext('2d');
+    const traceBox = document.getElementById('traceBox');
+    const traceShapesBar = document.getElementById('traceShapeButtons');
+
+    const TRACE_DEFS = [
+      { id: 'line', d: 'M10 24 L38 24' },
+      { id: 'wave', d: 'M8 26 Q16 14 24 24 T40 22' },
+      { id: 'zigzag', d: 'M8 32 L18 16 L28 32 L38 16' },
+      { id: 'oval', d: 'M24 12 A14 11 0 1 0 24.01 12' },
+      { id: 'spiral', d: 'M24 24 m-3 0 a3 3 0 1 0 6 0 a6 6 0 1 0-12 0 a9 9 0 1 0 18 0' },
+      { id: 'steps', d: 'M8 34 H18 V26 H28 V18 H38 V12' }
+    ];
+
+    let traceShape = 'line';
+    let traceSamples = [];
+    let traceProgress = 0;
+    let traceCompleted = false;
+    let traceDragging = false;
+
+    function buildTraceButtons() {
+      traceShapesBar.innerHTML = '';
+      TRACE_DEFS.forEach((def) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'trace-shape-btn' + (def.id === traceShape ? ' active' : '');
+        btn.setAttribute('aria-label', def.id);
+        btn.innerHTML = `<svg width="34" height="34" viewBox="0 0 48 48" fill="none" stroke="#38332d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${def.d}"/></svg>`;
+        btn.addEventListener('click', () => {
+          traceShape = def.id;
+          resetTrace();
+          buildTraceButtons();
+        });
+        traceShapesBar.appendChild(btn);
+      });
+    }
+
+    function sampleTracePath(w, h) {
+      const pts = [];
+      const pushSeg = (x0, y0, x1, y1, steps = 28) => {
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          pts.push({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t });
+        }
+      };
+
+      if (traceShape === 'line') {
+        pushSeg(w * 0.12, h * 0.5, w * 0.88, h * 0.5, 60);
+      } else if (traceShape === 'wave') {
+        for (let i = 0; i <= 90; i++) {
+          const t = i / 90;
+          pts.push({ x: w * (0.1 + 0.8 * t), y: h * 0.5 + Math.sin(t * Math.PI * 3) * (h * 0.22) });
+        }
+      } else if (traceShape === 'zigzag') {
+        const nodes = [[0.1, 0.68], [0.3, 0.3], [0.5, 0.68], [0.7, 0.3], [0.9, 0.68]];
+        for (let i = 0; i < nodes.length - 1; i++) {
+          pushSeg(w * nodes[i][0], h * nodes[i][1], w * nodes[i + 1][0], h * nodes[i + 1][1], 24);
+        }
+      } else if (traceShape === 'oval') {
+        for (let i = 0; i <= 100; i++) {
+          const a = (i / 100) * Math.PI * 2;
+          pts.push({ x: w * 0.5 + Math.cos(a) * w * 0.3, y: h * 0.5 + Math.sin(a) * h * 0.28 });
+        }
+      } else if (traceShape === 'spiral') {
+        for (let i = 0; i <= 120; i++) {
+          const t = i / 120;
+          const a = t * Math.PI * 4.5;
+          const r = t * Math.min(w, h) * 0.36;
+          pts.push({ x: w * 0.5 + Math.cos(a) * r, y: h * 0.5 + Math.sin(a) * r });
+        }
+      } else {
+        const steps = [[0.12, 0.76], [0.32, 0.76], [0.32, 0.58], [0.54, 0.58], [0.54, 0.4], [0.76, 0.4], [0.76, 0.24], [0.9, 0.24]];
+        for (let i = 0; i < steps.length - 1; i++) {
+          pushSeg(w * steps[i][0], h * steps[i][1], w * steps[i + 1][0], h * steps[i + 1][1], 18);
+        }
+      }
+      return pts;
+    }
+
+    function resetTrace() {
+      traceProgress = 0;
+      traceCompleted = false;
+      traceBox.classList.remove('trace-done-glow');
+      drawTraceGuide();
+    }
+
     function drawTraceGuide() {
       fitCanvas(traceCanvas, '#ece6dc');
-      const w = traceCanvas.width, h = traceCanvas.height;
-      traceCtx.fillStyle = '#ece6dc'; traceCtx.fillRect(0, 0, w, h);
-      traceCtx.strokeStyle = 'rgba(108, 122, 99, 0.45)'; traceCtx.lineWidth = 10; traceCtx.lineCap = 'round'; traceCtx.beginPath();
-      const s = traceSelect.value;
-      if (s === 'line') { traceCtx.moveTo(w * 0.12, h * 0.5); traceCtx.lineTo(w * 0.88, h * 0.5); }
-      else if (s === 'wave') { for (let x = w * 0.1; x <= w * 0.9; x += 8) { const y = h * 0.5 + Math.sin((x / w) * Math.PI * 3) * (h * 0.22); x === w * 0.1 ? traceCtx.moveTo(x, y) : traceCtx.lineTo(x, y); } }
-      else if (s === 'zigzag') { [[0.1, 0.65], [0.3, 0.32], [0.5, 0.65], [0.7, 0.32], [0.9, 0.65]].forEach(([px, py], i) => i ? traceCtx.lineTo(w * px, h * py) : traceCtx.moveTo(w * px, h * py)); }
-      else if (s === 'oval') { traceCtx.ellipse(w * 0.5, h * 0.5, w * 0.32, h * 0.26, 0, 0, Math.PI * 2); }
-      else if (s === 'spiral') { for (let a = 0; a < Math.PI * 5; a += 0.12) { const rad = (a / (Math.PI * 5)) * Math.min(w, h) * 0.38; const x = w * 0.5 + Math.cos(a) * rad, y = h * 0.5 + Math.sin(a) * rad; a === 0 ? traceCtx.moveTo(x, y) : traceCtx.lineTo(x, y); } }
-      else { [[0.12, 0.75], [0.32, 0.75], [0.32, 0.58], [0.54, 0.58], [0.54, 0.4], [0.76, 0.4], [0.76, 0.24], [0.9, 0.24]].forEach(([px, py], i) => i ? traceCtx.lineTo(w * px, h * py) : traceCtx.moveTo(w * px, h * py)); }
+      const w = traceCanvas.width;
+      const h = traceCanvas.height;
+      traceSamples = sampleTracePath(w, h);
+
+      traceCtx.clearRect(0, 0, w, h);
+      traceCtx.fillStyle = '#ece6dc';
+      traceCtx.fillRect(0, 0, w, h);
+
+      traceCtx.strokeStyle = 'rgba(108, 122, 99, 0.35)';
+      traceCtx.lineWidth = 14;
+      traceCtx.lineCap = 'round';
+      traceCtx.lineJoin = 'round';
+      traceCtx.beginPath();
+      traceSamples.forEach((p, i) => (i ? traceCtx.lineTo(p.x, p.y) : traceCtx.moveTo(p.x, p.y)));
       traceCtx.stroke();
-      for (let i = 1; i < trail.length; i++) {
-        const p0 = trail[i - 1], p1 = trail[i]; p1.alpha -= 0.012; if (p1.alpha <= 0) continue;
-        traceCtx.strokeStyle = `rgba(56, 51, 45, ${p1.alpha.toFixed(3)})`; traceCtx.lineWidth = 6;
-        traceCtx.beginPath(); traceCtx.moveTo(p0.x, p0.y); traceCtx.lineTo(p1.x, p1.y); traceCtx.stroke();
+
+      if (traceProgress > 0) {
+        const end = Math.min(traceSamples.length - 1, traceProgress);
+        traceCtx.strokeStyle = traceCompleted ? '#4f945a' : '#6c7a63';
+        traceCtx.lineWidth = 14;
+        traceCtx.beginPath();
+        for (let i = 0; i <= end; i++) {
+          const p = traceSamples[i];
+          i ? traceCtx.lineTo(p.x, p.y) : traceCtx.moveTo(p.x, p.y);
+        }
+        traceCtx.stroke();
       }
-      while (trail.length && trail[0].alpha <= 0) trail.shift();
-      requestAnimationFrame(drawTraceGuide);
+
+      const cur = traceSamples[Math.min(traceSamples.length - 1, traceProgress)];
+      if (cur) {
+        traceCtx.beginPath();
+        traceCtx.arc(cur.x, cur.y, 17, 0, Math.PI * 2);
+        traceCtx.fillStyle = traceCompleted ? '#4f945a' : '#f8f5ef';
+        traceCtx.fill();
+        traceCtx.lineWidth = 3.5;
+        traceCtx.strokeStyle = traceCompleted ? '#2f6b3a' : '#38332d';
+        traceCtx.stroke();
+      }
     }
-    traceCanvas.addEventListener('pointerdown', (e) => { traceDown = true; const r = traceCanvas.getBoundingClientRect(); trail.push({ x: e.clientX - r.left, y: e.clientY - r.top, alpha: 0.85 }); });
-    traceCanvas.addEventListener('pointermove', (e) => { if (!traceDown) return; const r = traceCanvas.getBoundingClientRect(); trail.push({ x: e.clientX - r.left, y: e.clientY - r.top, alpha: 0.85 }); });
-    ['pointerup', 'pointercancel'].forEach((ev) => traceCanvas.addEventListener(ev, () => { traceDown = false; }));
-    traceSelect.addEventListener('change', () => { trail.length = 0; });
-    document.getElementById('traceClearBtn').addEventListener('click', () => { trail.length = 0; });
-    requestAnimationFrame(drawTraceGuide);
+
+    function advanceTraceTo(x, y) {
+      if (!traceSamples.length || traceCompleted) return;
+      const searchLimit = Math.min(traceSamples.length - 1, traceProgress + 16);
+      let bestIdx = traceProgress;
+      let bestDist = Infinity;
+
+      for (let i = traceProgress; i <= searchLimit; i++) {
+        const d = Math.hypot(traceSamples[i].x - x, traceSamples[i].y - y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+
+      if (bestDist <= 46 && bestIdx > traceProgress) {
+        traceProgress = bestIdx;
+        if (traceProgress >= traceSamples.length - 2) {
+          traceProgress = traceSamples.length - 1;
+          traceCompleted = true;
+          traceDragging = false;
+          traceBox.classList.add('trace-done-glow');
+        }
+        drawTraceGuide();
+      }
+    }
+
+    traceCanvas.addEventListener('pointerdown', (e) => {
+      traceCanvas.setPointerCapture(e.pointerId);
+      traceDragging = true;
+      const r = traceCanvas.getBoundingClientRect();
+      advanceTraceTo(e.clientX - r.left, e.clientY - r.top);
+    });
+    traceCanvas.addEventListener('pointermove', (e) => {
+      if (!traceDragging) return;
+      const r = traceCanvas.getBoundingClientRect();
+      advanceTraceTo(e.clientX - r.left, e.clientY - r.top);
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) => traceCanvas.addEventListener(ev, () => { traceDragging = false; }));
+    document.getElementById('traceClearBtn').addEventListener('click', resetTrace);
+    window.addEventListener('resize', drawTraceGuide);
+
+    buildTraceButtons();
+    drawTraceGuide();
 
     /* Supabase */
     const supaHeaders = () => ({ 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` });
