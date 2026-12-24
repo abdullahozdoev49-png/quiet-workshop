@@ -178,7 +178,7 @@
     }
     .swatch.active { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-    /* 3. Парковка-поток (без плашек вокруг машин) */
+    /* 3. Парковка: пробка снизу и 4 ответвления */
     .garages-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .garage-slot {
       border-radius: 14px;
@@ -192,54 +192,18 @@
       min-height: 78px;
       background: transparent;
     }
-        .branch-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-    }
+    .garage-slot.selected { outline: 3px solid var(--accent); }
 
-    .queue-stage {
+    .parking-lane {
       position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      padding-bottom: 14px;
-      gap: 10px;
-    }
-
-    .car-token {
-      border: 2px solid rgba(56, 51, 45, 0.24);
-      border-radius: 18px;
-      padding: 6px 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: grab;
+      height: 290px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      overflow: hidden;
       touch-action: none;
-      transition: transform 0.22s ease, opacity 0.22s ease;
     }
 
-    .car-token.lead {
-      transform: scale(1.06);
-      box-shadow: 0 4px 12px rgba(56, 51, 45, 0.12);
-    }
-
-    .car-token.queued {
-      opacity: 0.72;
-      transform: scale(0.92);
-      pointer-events: none;
-    }
-
-    .car-token.gentle-back {
-      transform: translateX(-4px);
-    }
     .branch-svg {
       position: absolute;
       inset: 0;
@@ -287,15 +251,6 @@
 
     .car-token.gentle-back {
       transform: translateX(-4px);
-    }
-
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      min-height: 52px;
-      padding: 6px 10px;
-      border-top: 1px dashed var(--line);
     }
 
     /* 4. Полка без плашек */
@@ -466,15 +421,17 @@
       </div>
     </section>
 
-    <!-- 3. Парковка-поток -->
+    <!-- 3. Парковка: пробка снизу и 4 ответвления -->
     <section class="stage hidden" id="mod-parking">
       <div class="stage-head">
         <h2 class="stage-title">Парковка</h2>
-        <button class="btn small" id="parkingResetBtn" type="button">Новый поток</button>
+        <button class="btn small" id="parkingResetBtn" type="button">Заново</button>
       </div>
       <div class="garages-row" id="garagesRow"></div>
-      <div class="parking-lane" id="parkingLane"></div>
-      <div class="pocket-row" id="parkingPocket"></div>
+      <div class="parking-lane" id="parkingLane">
+        <svg class="branch-svg" id="branchSvg" aria-hidden="true"></svg>
+        <div class="queue-stage" id="queueStage"></div>
+      </div>
     </section>
 
     <!-- 4. Полка -->
@@ -656,6 +613,17 @@
       return `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[kind] || shapes.cup}</svg>`;
     }
 
+    function carSvg(color, stroke = '#38332d') {
+      return `
+        <svg width="52" height="36" viewBox="0 0 52 36" aria-hidden="true">
+          <path d="M9 24h34l-4-10H13l-4 10z" fill="${color}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M17 14l3-6h12l3 6" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="17" cy="26" r="4.2" fill="#f5f1ea" stroke="${stroke}" stroke-width="2.2"/>
+          <circle cx="35" cy="26" r="4.2" fill="#f5f1ea" stroke="${stroke}" stroke-width="2.2"/>
+        </svg>
+      `;
+    }
+
     /* Аудио */
     let audioCtx = null, rainGain = null, chalkGain = null, sandGain = null;
     function initAudio() {
@@ -769,6 +737,7 @@
       const key = btn.dataset.mod;
       navButtons.forEach((b) => b.classList.toggle('active', b === btn));
       Object.entries(stages).forEach(([k, el]) => el.classList.toggle('hidden', k !== key));
+      if (key === 'parking') requestAnimationFrame(drawParkingBranches);
       if (key === 'connect') requestAnimationFrame(drawConnectLines);
       if (key === 'trace') requestAnimationFrame(drawTraceGuide);
     }));
@@ -792,7 +761,7 @@
     document.getElementById('lockSubmitBtn').addEventListener('click', () => {
       if (Number(document.getElementById('lockAnswer').value) === state.lockA - state.lockB) {
         lockBackdrop.classList.remove('open'); settingsBackdrop.classList.add('open');
-      } else document.getElementById('lockStatus').textContent = '3';
+      } else document.getElementById('lockStatus').textContent = 'Неверно';
     });
     document.getElementById('settingsCloseBtn').addEventListener('click', () => settingsBackdrop.classList.remove('open'));
     document.getElementById('themeSelect').addEventListener('change', (e) => applySettings({ theme: e.target.value }));
@@ -880,69 +849,176 @@
     document.getElementById('sandFsBtn').addEventListener('click', () => { sandBox.classList.add('fullscreen-mode'); document.getElementById('sandExitFsBtn').classList.remove('hidden'); requestAnimationFrame(flattenSand); });
     document.getElementById('sandExitFsBtn').addEventListener('click', () => { sandBox.classList.remove('fullscreen-mode'); document.getElementById('sandExitFsBtn').classList.add('hidden'); requestAnimationFrame(flattenSand); });
 
-    /* 3. Парковка */
+    /* 3. Парковка: пробка снизу + 4 ответвления */
     const GARAGE_DEFS = [
-      { id: 'sage', color: '#c8d5c2', icon: 'car' },
-      { id: 'sand', color: '#e6d8be', icon: 'car' },
-      { id: 'clay', color: '#dec7bd', icon: 'car' },
-      { id: 'mist', color: '#c9d4dc', icon: 'car' }
+      { id: 'sage', color: '#c8d5c2' },
+      { id: 'sand', color: '#e6d8be' },
+      { id: 'clay', color: '#dec7bd' },
+      { id: 'mist', color: '#c9d4dc' }
     ];
-    let garageCounts = [0, 0, 0, 0], streamCars = [], pocketCars = [], selectedCarId = null;
+
+    let garageCounts = [0, 0, 0, 0];
+    let trafficQueue = [];
+    let selectedGarageIdx = null;
+    let draggingCar = null;
+
     function buildParkingStream() {
-      garageCounts = [0, 0, 0, 0]; selectedCarId = null; pocketCars = []; streamCars = [];
-      for (let i = 0; i < 16; i++) { const g = GARAGE_DEFS[i % 4]; streamCars.push({ id: 'c' + i, type: g.id, color: g.color, y: 245 + i * 74 }); }
-      renderGarages(); renderPocket();
+      garageCounts = [0, 0, 0, 0];
+      selectedGarageIdx = null;
+      draggingCar = null;
+
+      const deck = [];
+      GARAGE_DEFS.forEach((g) => {
+        for (let i = 0; i < 4; i++) {
+          deck.push({ id: `${g.id}-${i}-${Math.random().toString(36).slice(2, 6)}`, type: g.id, color: g.color });
+        }
+      });
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      trafficQueue = deck;
+      renderGarages();
+      renderTrafficQueue();
+      requestAnimationFrame(drawParkingBranches);
     }
+
     function renderGarages() {
-      const row = document.getElementById('garagesRow'); row.innerHTML = '';
+      const row = document.getElementById('garagesRow');
+      row.innerHTML = '';
       GARAGE_DEFS.forEach((g, idx) => {
-        const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'garage-slot'; slot.style.background = g.color;
-        slot.innerHTML = `${iconSvg(g.icon)}<span>${garageCounts[idx]}/4</span>`;
-        slot.addEventListener('click', () => parkSelectedCar(idx));
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = 'garage-slot' + (selectedGarageIdx === idx ? ' selected' : '');
+        slot.style.background = g.color;
+        slot.dataset.slot = String(idx);
+        slot.innerHTML = `${carSvg('#f5f1ea')}<span>${garageCounts[idx]}/4</span>`;
+        slot.addEventListener('click', () => {
+          const lead = trafficQueue[0];
+          if (!lead) return;
+          if (lead.type === g.id) {
+            tryParkLeadInGarage(idx);
+          } else {
+            selectedGarageIdx = idx;
+            renderGarages();
+          }
+        });
         row.appendChild(slot);
       });
+      requestAnimationFrame(drawParkingBranches);
     }
-    function parkSelectedCar(idx) {
-      if (!selectedCarId || garageCounts[idx] >= 4) return;
-      let car = null;
-      const iS = streamCars.findIndex((c) => c.id === selectedCarId);
-      if (iS >= 0 && streamCars[iS].type === GARAGE_DEFS[idx].id) car = streamCars.splice(iS, 1)[0];
-      const iP = pocketCars.findIndex((c) => c.id === selectedCarId);
-      if (!car && iP >= 0 && pocketCars[iP].type === GARAGE_DEFS[idx].id) car = pocketCars.splice(iP, 1)[0];
-      if (car) { garageCounts[idx] += 1; selectedCarId = null; renderGarages(); renderPocket(); }
+
+    function tryParkLeadInGarage(idx) {
+      const lead = trafficQueue[0];
+      if (!lead) return false;
+      const def = GARAGE_DEFS[idx];
+      if (lead.type !== def.id || garageCounts[idx] >= 4) return false;
+
+      trafficQueue.shift();
+      garageCounts[idx] += 1;
+      selectedGarageIdx = null;
+      renderGarages();
+      renderTrafficQueue();
+      return true;
     }
-    function renderPocket() {
-      const pocket = document.getElementById('parkingPocket'); pocket.innerHTML = '';
-      pocketCars.forEach((c) => {
-        const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'car-token' + (selectedCarId === c.id ? ' selected' : '');
-        chip.style.position = 'static'; chip.style.transform = 'none'; chip.innerHTML = iconSvg('car', c.color === '#c8d5c2' ? '#4f6348' : '#574e44');
-        chip.addEventListener('click', () => { selectedCarId = selectedCarId === c.id ? null : c.id; renderPocket(); });
-        pocket.appendChild(chip);
+
+    function drawParkingBranches() {
+      const lane = document.getElementById('parkingLane');
+      const svg = document.getElementById('branchSvg');
+      const row = document.getElementById('garagesRow');
+      if (!lane || !svg || !row) return;
+
+      const lr = lane.getBoundingClientRect();
+      const slots = Array.from(row.querySelectorAll('.garage-slot'));
+      const lead = trafficQueue[0];
+      const startX = lr.width / 2;
+      const startY = lr.height - 44;
+
+      svg.innerHTML = '';
+      slots.forEach((slot, idx) => {
+        const sr = slot.getBoundingClientRect();
+        const endX = Math.max(16, Math.min(lr.width - 16, sr.left + sr.width / 2 - lr.left));
+        const midY = lr.height * 0.42;
+        const isTarget = lead && lead.type === GARAGE_DEFS[idx].id;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY * 0.55}, ${endX} 0`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', GARAGE_DEFS[idx].color);
+        path.setAttribute('stroke-width', isTarget ? '7' : '4');
+        path.setAttribute('stroke-dasharray', isTarget ? 'none' : '7 7');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('opacity', isTarget ? '0.95' : '0.55');
+        svg.appendChild(path);
       });
     }
-    const parkingLane = document.getElementById('parkingLane');
-    function tickParking() {
-      if (!stages.parking.classList.contains('hidden')) {
-        for (let i = streamCars.length - 1; i >= 0; i--) {
-          streamCars[i].y -= 0.45;
-          if (streamCars[i].y < -45) {
-            const c = streamCars.splice(i, 1)[0];
-            if (pocketCars.length < 4) pocketCars.push(c); else streamCars.push({ ...c, y: 270 });
-            renderPocket();
-          }
-        }
-        parkingLane.innerHTML = '';
-        streamCars.slice(0, 6).forEach((c) => {
-          const el = document.createElement('button'); el.type = 'button'; el.className = 'car-token' + (selectedCarId === c.id ? ' selected' : '');
-          el.style.top = `${c.y}px`; el.innerHTML = iconSvg('car', '#38332d');
-          el.addEventListener('click', () => { selectedCarId = selectedCarId === c.id ? null : c.id; });
-          parkingLane.appendChild(el);
-        });
+
+    function renderTrafficQueue() {
+      const stage = document.getElementById('queueStage');
+      stage.innerHTML = '';
+
+      if (!trafficQueue.length) {
+        const done = document.createElement('div');
+        done.className = 'stage-sub';
+        done.textContent = 'Все гаражи заполнены';
+        stage.appendChild(done);
+        return;
       }
-      requestAnimationFrame(tickParking);
+
+      const visible = trafficQueue.slice(0, 4).reverse();
+      visible.forEach((car, revIdx) => {
+        const isLead = revIdx === visible.length - 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'car-token ' + (isLead ? 'lead' : 'queued');
+        btn.style.background = '#f5f1ea';
+        btn.innerHTML = carSvg(car.color);
+
+        if (isLead) {
+          btn.addEventListener('pointerdown', (e) => {
+            btn.setPointerCapture(e.pointerId);
+            draggingCar = { el: btn, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
+          });
+
+          btn.addEventListener('pointermove', (e) => {
+            if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
+            const dx = e.clientX - draggingCar.startX;
+            const dy = e.clientY - draggingCar.startY;
+            if (Math.hypot(dx, dy) > 8) draggingCar.moved = true;
+            btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+          });
+
+          const finishDrag = (e) => {
+            if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
+            const moved = draggingCar.moved;
+            draggingCar = null;
+
+            const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
+            const hitIdx = slots.findIndex((slot) => {
+              const r = slot.getBoundingClientRect();
+              return e.clientX >= r.left - 10 && e.clientX <= r.right + 10 && e.clientY <= r.bottom + 24;
+            });
+
+            if (hitIdx >= 0 && tryParkLeadInGarage(hitIdx)) return;
+
+            btn.style.transform = 'scale(1.06)';
+            if (moved && state.err_mode === 'soft') {
+              btn.classList.add('gentle-back');
+              setTimeout(() => btn.classList.remove('gentle-back'), 220);
+            }
+          };
+
+          btn.addEventListener('pointerup', finishDrag);
+          btn.addEventListener('pointercancel', finishDrag);
+        }
+
+        stage.appendChild(btn);
+      });
     }
+
     document.getElementById('parkingResetBtn').addEventListener('click', buildParkingStream);
-    buildParkingStream(); requestAnimationFrame(tickParking);
+    window.addEventListener('resize', drawParkingBranches);
+    buildParkingStream();
 
     /* 4. Полка */
     const SHELF_SETS = [
