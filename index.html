@@ -178,12 +178,12 @@
     }
     .swatch.active { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-    /* 3. Парковка: пробка снизу, 4 ответвления и живой след траектории */
+    /* 3. Парковка: серая дорога, ветвления и след траектории */
     .garages-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .garage-slot {
       border-radius: 14px;
       padding: 8px;
-      border: 2px solid rgba(56, 51, 45, 0.22);
+      border: 2px solid rgba(56, 51, 45, 0.25);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -191,13 +191,15 @@
       cursor: pointer;
       min-height: 78px;
       background: transparent;
-      color: var(--ink);
+      color: #fbf8f2;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(34, 30, 26, 0.35);
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .garage-slot.target-ready {
-      outline: 3px solid var(--accent);
+      outline: 3px solid var(--ink);
       transform: translateY(-2px);
-      box-shadow: 0 4px 10px rgba(56, 51, 45, 0.12);
+      box-shadow: 0 4px 10px rgba(56, 51, 45, 0.16);
     }
 
     .parking-lane {
@@ -205,7 +207,7 @@
       height: 300px;
       border-radius: 14px;
       border: 1px solid var(--line);
-      background: var(--bg);
+      background: linear-gradient(180deg, #dfd9cf 0%, #d4cec4 100%);
       overflow: hidden;
       touch-action: none;
     }
@@ -234,7 +236,7 @@
     }
 
     .car-token {
-      border: 2px solid rgba(56, 51, 45, 0.24);
+      border: 2.2px solid rgba(56, 51, 45, 0.32);
       border-radius: 18px;
       padding: 6px 14px;
       display: inline-flex;
@@ -248,23 +250,32 @@
 
     .car-token.lead {
       transform: scale(1.06);
-      box-shadow: 0 4px 12px rgba(56, 51, 45, 0.12);
+      box-shadow: 0 5px 14px rgba(56, 51, 45, 0.16);
     }
     .car-token.dragging {
       transition: none;
       cursor: grabbing;
       z-index: 10;
     }
-    .car-token.queued {
-      opacity: 0.72;
-      transform: scale(0.92);
-      pointer-events: none;
-    }
     .car-token.gentle-back {
       transform: translateX(-5px);
     }
 
-    /* 4. Полка с маленькими рисуночками и открытой коробочкой */
+    /* 4. Полка с маленькими рисуночками, примером и открытой коробочкой */
+    .shelf-example-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 252, 245, 0.78);
+    }
+    .shelf-example-arrow {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+    }
     .shelf-rows { display: flex; flex-direction: column; gap: 10px; }
     .shelf-row {
       display: flex;
@@ -283,7 +294,7 @@
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: rgba(255, 252, 245, 0.55);
+      background: rgba(255, 252, 245, 0.75);
       border: 1px solid var(--line);
       display: flex;
       align-items: center;
@@ -295,8 +306,8 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: rgba(255, 252, 245, 0.75);
-      border: 1px solid rgba(56, 51, 45, 0.16);
+      background: rgba(255, 252, 245, 0.85);
+      border: 1px solid rgba(56, 51, 45, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -337,7 +348,7 @@
       width: 58px;
       height: 58px;
       border-radius: 16px;
-      background: #f8f5ef;
+      background: #fbf8f2;
       border: 2px solid var(--accent);
       display: flex;
       align-items: center;
@@ -374,17 +385,18 @@
       width: 78px;
       height: 78px;
       border-radius: 22px;
-      background: transparent;
-      border: 1.5px solid var(--line);
+      background: rgba(255, 252, 245, 0.72);
+      border: 1.8px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .connect-node.selected { border-color: var(--accent); border-width: 2.5px; }
-    .connect-node.matched { border-color: var(--accent); background: rgba(108, 122, 99, 0.14); }
-    .connect-node.hint { border-style: dashed; border-color: var(--accent); }
+    .connect-node.selected { border-color: var(--accent); border-width: 2.8px; transform: scale(1.04); }
+    .connect-node.matched { border-color: #4f945a; background: rgba(79, 148, 90, 0.16); }
+    .connect-node.hint { border-style: dashed; border-color: var(--accent); border-width: 2.5px; }
     .connect-node.muted-err { border-color: #8c7b6b; opacity: 0.65; }
     .connect-svg {
       position: absolute;
@@ -536,7 +548,10 @@
     <!-- 4. Полка -->
     <section class="stage hidden" id="mod-shelf">
       <div class="stage-head">
-        <span class="stage-sub" id="shelfSetLabel">1 / 3</span>
+        <div class="controls-row">
+          <span class="stage-sub" id="shelfSetLabel">1 / 3</span>
+          <div class="shelf-example-bar" id="shelfExampleBar" aria-label="Пример задания"></div>
+        </div>
         <button class="btn small" id="shelfNextSetBtn" type="button">Следующий</button>
       </div>
       <div class="shelf-rows" id="shelfRows"></div>
@@ -557,7 +572,10 @@
     <!-- 5. Соединения -->
     <section class="stage hidden" id="mod-connect">
       <div class="stage-head">
-        <span class="stage-sub" id="connectSetLabel">1 / 6</span>
+        <div class="controls-row">
+          <span class="stage-sub" id="connectSetLabel">1 / 6</span>
+          <div class="shelf-example-bar" id="connectExampleBar" aria-label="Пример пары"></div>
+        </div>
         <div class="controls-row">
           <button class="btn small" id="connectPrevBtn" type="button">Назад</button>
           <button class="btn small" id="connectNextBtn" type="button">Дальше</button>
@@ -653,12 +671,26 @@
     const SUPABASE_URL = 'https://bcgsdbzywruapdlpbggk.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_vyDWUTY8zTFy5wNTG3-DdQ_X_-2GUC3';
     const USER_ID = '00000000-0000-0000-0000-000000000001';
-    const LOCAL_KEY = 'quiet-workshop-v7-settings';
+    const LOCAL_KEY = 'quiet-workshop-v8-settings';
     const THEME_HEX = { warm: '#ece6dc', sand: '#dfd3be', sage: '#dfe5dc' };
 
     const state = { theme: 'warm', rain_enabled: false, rain_volume: 0.3, err_mode: 'quiet', lockA: 5, lockB: 2 };
 
-    function iconSvg(kind, stroke = '#38332d', size = 44) {
+    function iconSvg(kind, stroke = '#3b3530', size = 44) {
+      const fills = {
+        cup: '#e5b89b', saucer: '#d7e3e8', spoon: '#cfd6dc', bowl: '#e2c59d',
+        soap: '#c7ddd6', dish: '#e6e0d6', book: '#c98a74', bookmark: '#e2b857',
+        key: '#e0be66', lock: '#d7a85c', umbrella: '#7c9eb2', drops: '#8bb8cc',
+        sock: '#d47a6a', hat: '#8c9e7e', scarf: '#c97b63', tree: '#7da178',
+        leaf: '#8db37e', cloud: '#e7eef2', acorn: '#b6895b', branch: '#9b7b5c',
+        moon: '#ebd07a', star: '#e8c45a', pencil: '#e3b44e', paper: '#f7f3ea',
+        env: '#dec59d', stamp: '#c8d6c4', teapot: '#d99b78', bread: '#d6a56c',
+        board: '#c79f72', hanger: '#9aa4ad', coat: '#7e96a8', lid: '#cfd6dc',
+        pot: '#b87d63', shoe: '#9e7456', can: '#c5d1c7', flower: '#df8c82',
+        pillow: '#dce3e6', blanket: '#9fb0a1', brush: '#d4a36a', cup2: '#e3c3a6',
+        jar: '#d9e5e8', shovel: '#9aa6b0', bucket: '#8ba4b5', tower: '#d9967a',
+        ball: '#d96b5c', potPlant: '#7fa179', car: '#d45b4b'
+      };
       const shapes = {
         cup: '<path d="M12 22h20v8a10 10 0 0 1-20 0v-8z"/><path d="M32 24h4a5 5 0 0 1 0 10h-4"/>',
         saucer: '<ellipse cx="24" cy="30" rx="16" ry="5"/><ellipse cx="24" cy="28" rx="8" ry="2.5"/>',
@@ -708,16 +740,31 @@
         potPlant: '<path d="M15 27h18l-2 11H17l-2-11z"/><path d="M24 27V16M18 20l6 2 6-3"/>',
         car: '<path d="M11 30h26l-3-8H14l-3 8z"/><circle cx="17" cy="32" r="3.5"/><circle cx="31" cy="32" r="3.5"/>'
       };
-      return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[kind] || shapes.cup}</svg>`;
+      const fill = fills[kind] || '#e6dfd3';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="${fill}" fill-opacity="0.78" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[kind] || shapes.cup}</svg>`;
     }
 
-    function carSvg(color, stroke = '#38332d') {
+    function carSvg(color, stroke = '#3b3530') {
+      const gradId = `body-${color.replace('#', '')}`;
       return `
-        <svg width="52" height="36" viewBox="0 0 52 36" aria-hidden="true">
-          <path d="M9 24h34l-4-10H13l-4 10z" fill="${color}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M17 14l3-6h12l3 6" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="17" cy="26" r="4.2" fill="#f5f1ea" stroke="${stroke}" stroke-width="2.2"/>
-          <circle cx="35" cy="26" r="4.2" fill="#f5f1ea" stroke="${stroke}" stroke-width="2.2"/>
+        <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${color}" stop-opacity="0.96"/>
+              <stop offset="100%" stop-color="${color}" stop-opacity="0.78"/>
+            </linearGradient>
+          </defs>
+          <path d="M8 29 L11 21 L20 19 L25 9 L44 9 L50 20 L57 22 L57 30 L50 31 L14 31 Z"
+                fill="url(#${gradId})" stroke="${stroke}" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M26 12 L23 19 L33 19 L33 12 Z" fill="#fbf8f2" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M36 12 L36 19 L46 19 L42 12 Z" fill="#fbf8f2" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="6" y="25" width="5" height="6" rx="2" fill="#d8d4ce" stroke="${stroke}" stroke-width="2"/>
+          <rect x="53" y="26" width="5" height="5" rx="2" fill="#d8d4ce" stroke="${stroke}" stroke-width="2"/>
+          <line x1="32" y1="21" x2="32" y2="30" stroke="${stroke}" stroke-width="2"/>
+          <circle cx="20" cy="32" r="7.5" fill="#7aa6b8" stroke="${stroke}" stroke-width="2.6"/>
+          <circle cx="20" cy="32" r="3.4" fill="#e8f1f5" stroke="${stroke}" stroke-width="1.8"/>
+          <circle cx="46" cy="32" r="7.5" fill="#7aa6b8" stroke="${stroke}" stroke-width="2.6"/>
+          <circle cx="46" cy="32" r="3.4" fill="#e8f1f5" stroke="${stroke}" stroke-width="1.8"/>
         </svg>
       `;
     }
@@ -947,12 +994,12 @@
     document.getElementById('sandFsBtn').addEventListener('click', () => { sandBox.classList.add('fullscreen-mode'); document.getElementById('sandExitFsBtn').classList.remove('hidden'); requestAnimationFrame(flattenSand); });
     document.getElementById('sandExitFsBtn').addEventListener('click', () => { sandBox.classList.remove('fullscreen-mode'); document.getElementById('sandExitFsBtn').classList.add('hidden'); requestAnimationFrame(flattenSand); });
 
-    /* 3. Парковка: пробка снизу + 4 ответвления + ведение по траектории */
+    /* 3. Парковка: серая дорога + ветвления + по одной машинке */
     const GARAGE_DEFS = [
-      { id: 'sage', color: '#c8d5c2' },
-      { id: 'sand', color: '#e6d8be' },
-      { id: 'clay', color: '#dec7bd' },
-      { id: 'mist', color: '#c9d4dc' }
+      { id: 'red', color: '#d45b4b' },
+      { id: 'ochre', color: '#d8a34a' },
+      { id: 'sage', color: '#6f9676' },
+      { id: 'slate', color: '#5d869c' }
     ];
 
     let garageCounts = [0, 0, 0, 0];
@@ -987,7 +1034,7 @@
         slot.className = 'garage-slot' + (idx === highlightIdx ? ' target-ready' : '');
         slot.style.background = g.color;
         slot.dataset.slot = String(idx);
-        slot.innerHTML = `${carSvg('#f5f1ea')}<span>${garageCounts[idx]}/4</span>`;
+        slot.innerHTML = `${carSvg('#fbf8f2')}<span>${garageCounts[idx]}/4</span>`;
         slot.addEventListener('click', () => {
           const lead = trafficQueue[0];
           if (lead && lead.type === g.id) tryParkLeadInGarage(idx);
@@ -1020,22 +1067,40 @@
       const lead = trafficQueue[0];
       const startX = lr.width / 2;
       const startY = lr.height - 44;
+      const midY = lr.height * 0.46;
 
       svg.innerHTML = '';
+
+      const roadBg = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      roadBg.setAttribute('d', `M ${startX} ${lr.height} L ${startX} ${midY + 18}`);
+      roadBg.setAttribute('stroke', '#8a8680');
+      roadBg.setAttribute('stroke-width', '54');
+      roadBg.setAttribute('stroke-linecap', 'round');
+      roadBg.setAttribute('fill', 'none');
+      svg.appendChild(roadBg);
+
+      const roadDash = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      roadDash.setAttribute('x1', String(startX));
+      roadDash.setAttribute('y1', String(lr.height - 10));
+      roadDash.setAttribute('x2', String(startX));
+      roadDash.setAttribute('y2', String(midY + 26));
+      roadDash.setAttribute('stroke', '#f5f1ea');
+      roadDash.setAttribute('stroke-width', '3');
+      roadDash.setAttribute('stroke-dasharray', '10 10');
+      svg.appendChild(roadDash);
+
       slots.forEach((slot, idx) => {
         const sr = slot.getBoundingClientRect();
         const endX = Math.max(16, Math.min(lr.width - 16, sr.left + sr.width / 2 - lr.left));
-        const midY = lr.height * 0.42;
         const isTarget = lead && lead.type === GARAGE_DEFS[idx].id;
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', `M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY * 0.55}, ${endX} 0`);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', GARAGE_DEFS[idx].color);
-        path.setAttribute('stroke-width', isTarget ? '7' : '4');
-        path.setAttribute('stroke-dasharray', isTarget ? 'none' : '7 7');
-        path.setAttribute('stroke-linecap', 'round');
-        path.setAttribute('opacity', isTarget ? '0.95' : '0.52');
-        svg.appendChild(path);
+        const branch = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        branch.setAttribute('d', `M ${startX} ${midY + 22} C ${startX} ${midY * 0.65}, ${endX} ${midY * 0.45}, ${endX} 0`);
+        branch.setAttribute('fill', 'none');
+        branch.setAttribute('stroke', isTarget ? GARAGE_DEFS[idx].color : '#9b968f');
+        branch.setAttribute('stroke-width', isTarget ? '26' : '20');
+        branch.setAttribute('stroke-linecap', 'round');
+        branch.setAttribute('opacity', isTarget ? '0.92' : '0.58');
+        svg.appendChild(branch);
       });
 
       if (tracePoints.length > 1 && lead) {
@@ -1046,9 +1111,10 @@
         trail.setAttribute('stroke', '#38332d');
         trail.setAttribute('stroke-width', '5');
         trail.setAttribute('stroke-linecap', 'round');
-        trail.setAttribute('opacity', '0.36');
+        trail.setAttribute('opacity', '0.38');
         svg.appendChild(trail);
       }
+      void startY;
     }
 
     function renderTrafficQueue() {
@@ -1061,89 +1127,87 @@
         stage.appendChild(done);
         return;
       }
-      const visible = trafficQueue.slice(0, 4).reverse();
-      visible.forEach((car, revIdx) => {
-        const isLead = revIdx === visible.length - 1;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'car-token ' + (isLead ? 'lead' : 'queued');
-        btn.style.background = '#f5f1ea';
-        btn.innerHTML = carSvg(car.color);
+      const lead = trafficQueue[0];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'car-token lead';
+      btn.style.background = '#fbf8f2';
+      btn.innerHTML = carSvg(lead.color);
 
-        if (isLead) {
-          btn.addEventListener('pointerdown', (e) => {
-            btn.setPointerCapture(e.pointerId);
-            btn.classList.add('dragging');
-            const lr = document.getElementById('parkingLane').getBoundingClientRect();
-            tracePoints = [{ x: e.clientX - lr.left, y: e.clientY - lr.top }];
-            draggingCar = { el: btn, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
-          });
-
-          btn.addEventListener('pointermove', (e) => {
-            if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
-            const dx = e.clientX - draggingCar.startX;
-            const dy = e.clientY - draggingCar.startY;
-            if (Math.hypot(dx, dy) > 6) draggingCar.moved = true;
-            btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
-            const lr = document.getElementById('parkingLane').getBoundingClientRect();
-            tracePoints.push({ x: e.clientX - lr.left, y: e.clientY - lr.top });
-            drawParkingBranches();
-
-            const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
-            const hoverIdx = slots.findIndex((slot) => {
-              const r = slot.getBoundingClientRect();
-              return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY <= r.bottom + 36;
-            });
-            slots.forEach((s, i) => s.classList.toggle('target-ready', i === hoverIdx));
-          });
-
-          const finishDrag = (e) => {
-            if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
-            const moved = draggingCar.moved;
-            btn.classList.remove('dragging');
-            draggingCar = null;
-
-            const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
-            const hitIdx = slots.findIndex((slot) => {
-              const r = slot.getBoundingClientRect();
-              return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY <= r.bottom + 36;
-            });
-            slots.forEach((s) => s.classList.remove('target-ready'));
-            tracePoints = [];
-            drawParkingBranches();
-
-            if (hitIdx >= 0 && tryParkLeadInGarage(hitIdx)) return;
-
-            btn.style.transform = 'scale(1.06)';
-            if (moved && state.err_mode === 'soft') {
-              btn.classList.add('gentle-back');
-              setTimeout(() => btn.classList.remove('gentle-back'), 220);
-            }
-          };
-
-          btn.addEventListener('pointerup', finishDrag);
-          btn.addEventListener('pointercancel', finishDrag);
-        }
-        stage.appendChild(btn);
+      btn.addEventListener('pointerdown', (e) => {
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('dragging');
+        const lr = document.getElementById('parkingLane').getBoundingClientRect();
+        tracePoints = [{ x: e.clientX - lr.left, y: e.clientY - lr.top }];
+        draggingCar = { el: btn, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false };
       });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
+        const dx = e.clientX - draggingCar.startX;
+        const dy = e.clientY - draggingCar.startY;
+        if (Math.hypot(dx, dy) > 6) draggingCar.moved = true;
+        btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+        const lr = document.getElementById('parkingLane').getBoundingClientRect();
+        tracePoints.push({ x: e.clientX - lr.left, y: e.clientY - lr.top });
+        drawParkingBranches();
+
+        const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
+        const hoverIdx = slots.findIndex((slot) => {
+          const r = slot.getBoundingClientRect();
+          return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY <= r.bottom + 36;
+        });
+        slots.forEach((s, i) => s.classList.toggle('target-ready', i === hoverIdx));
+      });
+
+      const finishDrag = (e) => {
+        if (!draggingCar || draggingCar.pointerId !== e.pointerId) return;
+        const moved = draggingCar.moved;
+        btn.classList.remove('dragging');
+        draggingCar = null;
+
+        const slots = Array.from(document.querySelectorAll('#garagesRow .garage-slot'));
+        const hitIdx = slots.findIndex((slot) => {
+          const r = slot.getBoundingClientRect();
+          return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY <= r.bottom + 36;
+        });
+        slots.forEach((s) => s.classList.remove('target-ready'));
+        tracePoints = [];
+        drawParkingBranches();
+
+        if (hitIdx >= 0 && tryParkLeadInGarage(hitIdx)) return;
+
+        btn.style.transform = 'scale(1.06)';
+        if (moved && state.err_mode === 'soft') {
+          btn.classList.add('gentle-back');
+          setTimeout(() => btn.classList.remove('gentle-back'), 220);
+        }
+      };
+
+      btn.addEventListener('pointerup', finishDrag);
+      btn.addEventListener('pointercancel', finishDrag);
+      stage.appendChild(btn);
     }
 
     document.getElementById('parkingResetBtn').addEventListener('click', buildParkingStream);
     window.addEventListener('resize', drawParkingBranches);
     buildParkingStream();
 
-    /* 4. Полка (маленькие рисунки + открытая коробка + перетаскивание/нажатие) */
+    /* 4. Полка */
     const SHELF_SETS = [
       [{ anchor: 'tower', items: ['tower', 'tower', 'tower'] }, { anchor: 'ball', items: ['ball', 'ball', 'ball'] }, { anchor: 'potPlant', items: ['potPlant', 'potPlant', 'potPlant'] }, { anchor: 'car', items: ['car', 'car', 'car'] }],
       [{ anchor: 'cup', items: ['saucer', 'spoon', 'bowl'] }, { anchor: 'book', items: ['bookmark', 'book', 'bookmark'] }, { anchor: 'hat', items: ['scarf', 'sock', 'scarf'] }, { anchor: 'key', items: ['lock', 'key', 'lock'] }],
       [{ anchor: 'tree', items: ['leaf', 'acorn', 'branch'] }, { anchor: 'cloud', items: ['drops', 'moon', 'star'] }, { anchor: 'jar', items: ['lid', 'can', 'lid'] }, { anchor: 'box', items: ['stamp', 'env', 'paper'] }]
     ];
+    const SHELF_EXAMPLES = [['tower', 'tower'], ['cup', 'saucer'], ['tree', 'leaf']];
     let shelfSetIdx = 0, shelfPool = [], shelfActive = null, shelfPlaced = [[], [], [], []], shelfMisses = [0, 0, 0, 0];
     let shelfDrag = null;
 
     function initShelfSet() {
       const set = SHELF_SETS[shelfSetIdx];
       document.getElementById('shelfSetLabel').textContent = `${shelfSetIdx + 1} / ${SHELF_SETS.length}`;
+      const [exA, exB] = SHELF_EXAMPLES[shelfSetIdx % SHELF_EXAMPLES.length];
+      document.getElementById('shelfExampleBar').innerHTML = `${iconSvg(exA, '#3b3530', 26)}<span class="shelf-example-arrow">→</span>${iconSvg(exB, '#566e51', 26)}`;
       shelfPlaced = [[], [], [], []]; shelfMisses = [0, 0, 0, 0]; shelfActive = null; shelfPool = [];
       set.forEach((row, rIdx) => row.items.forEach((icon) => shelfPool.push({ rowIdx: rIdx, icon })));
       shelfPool.sort(() => Math.random() - 0.5);
@@ -1242,7 +1306,7 @@
     document.getElementById('shelfNextSetBtn').addEventListener('click', () => { shelfSetIdx = (shelfSetIdx + 1) % SHELF_SETS.length; initShelfSet(); });
     initShelfSet();
 
-    /* 5. Соединения */
+    /* 5. Соединения: пример пары сверху, цветные иконки и мягкие линии */
     const CONNECT_SETS = [
       [['cup', 'saucer'], ['spoon', 'bowl'], ['soap', 'dish'], ['book', 'bookmark']],
       [['key', 'lock'], ['umbrella', 'drops'], ['sock', 'sock'], ['hat', 'scarf']],
@@ -1252,20 +1316,28 @@
       [['pillow', 'blanket'], ['brush', 'cup2'], ['jar', 'lid'], ['shovel', 'bucket']]
     ];
     let connectIdx = 0, selectedLeft = null, matchedSet = new Set(), connectMisses = {};
+
+    function renderConnectExample() {
+      const [exL, exR] = CONNECT_SETS[connectIdx][0];
+      document.getElementById('connectExampleBar').innerHTML =
+        `${iconSvg(exL, '#3b3530', 26)}<span class="shelf-example-arrow">—</span>${iconSvg(exR, '#4f945a', 26)}`;
+    }
+
     function renderConnect() {
       const pairs = CONNECT_SETS[connectIdx];
       document.getElementById('connectSetLabel').textContent = `${connectIdx + 1} / ${CONNECT_SETS.length}`;
+      renderConnectExample();
       matchedSet = new Set(); connectMisses = {}; selectedLeft = null;
       const leftEl = document.getElementById('connectLeft'), rightEl = document.getElementById('connectRight');
       leftEl.innerHTML = ''; rightEl.innerHTML = '';
       const orderRight = pairs.map((_, i) => i).sort(() => Math.random() - 0.5);
       pairs.forEach((p, i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.i = String(i); b.innerHTML = iconSvg(p[0], '#38332d', 48);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.i = String(i); b.innerHTML = iconSvg(p[0], '#3b3530', 48);
         b.addEventListener('click', () => { if (!matchedSet.has(i)) { selectedLeft = selectedLeft === i ? null : i; syncConnectClasses(); } });
         leftEl.appendChild(b);
       });
       orderRight.forEach((i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.r = String(i); b.innerHTML = iconSvg(pairs[i][1], '#38332d', 48);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'connect-node'; b.dataset.r = String(i); b.innerHTML = iconSvg(pairs[i][1], '#3b3530', 48);
         b.addEventListener('click', () => {
           if (selectedLeft === null || matchedSet.has(i)) return;
           if (selectedLeft === i) { matchedSet.add(i); selectedLeft = null; syncConnectClasses(); drawConnectLines(); }
@@ -1278,12 +1350,15 @@
         });
         rightEl.appendChild(b);
       });
-      syncConnectClasses(); requestAnimationFrame(drawConnectLines);
+      syncConnectClasses();
+      requestAnimationFrame(drawConnectLines);
     }
+
     function syncConnectClasses() {
       document.querySelectorAll('#connectLeft .connect-node').forEach((el) => { const i = Number(el.dataset.i); el.classList.toggle('selected', selectedLeft === i); el.classList.toggle('matched', matchedSet.has(i)); });
       document.querySelectorAll('#connectRight .connect-node').forEach((el) => { const r = Number(el.dataset.r); el.classList.toggle('matched', matchedSet.has(r)); el.classList.toggle('hint', selectedLeft === r && (connectMisses[r] || 0) >= 2); });
     }
+
     function drawConnectLines() {
       const arena = document.getElementById('connectArena'), svg = document.getElementById('connectSvg'), ar = arena.getBoundingClientRect();
       svg.innerHTML = '';
@@ -1291,16 +1366,23 @@
         const l = arena.querySelector(`#connectLeft [data-i="${i}"]`), r = arena.querySelector(`#connectRight [data-r="${i}"]`);
         if (!l || !r) return;
         const lr = l.getBoundingClientRect(), rr = r.getBoundingClientRect();
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', String(lr.right - ar.left)); line.setAttribute('y1', String(lr.top + lr.height / 2 - ar.top));
-        line.setAttribute('x2', String(rr.left - ar.left)); line.setAttribute('y2', String(rr.top + rr.height / 2 - ar.top));
-        line.setAttribute('stroke', '#6c7a63'); line.setAttribute('stroke-width', '4'); line.setAttribute('stroke-linecap', 'round');
-        svg.appendChild(line);
+        const x1 = lr.right - ar.left, y1 = lr.top + lr.height / 2 - ar.top;
+        const x2 = rr.left - ar.left, y2 = rr.top + rr.height / 2 - ar.top;
+        const midX = (x1 + x2) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', '#4f945a');
+        path.setAttribute('stroke-width', '5');
+        path.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(path);
       });
     }
+
     document.getElementById('connectPrevBtn').addEventListener('click', () => { connectIdx = (connectIdx + CONNECT_SETS.length - 1) % CONNECT_SETS.length; renderConnect(); });
     document.getElementById('connectNextBtn').addEventListener('click', () => { connectIdx = (connectIdx + 1) % CONNECT_SETS.length; renderConnect(); });
-    window.addEventListener('resize', drawConnectLines); renderConnect();
+    window.addEventListener('resize', drawConnectLines);
+    renderConnect();
 
     /* 7. Тренажёр пальчиков: ползунок по линии, без кривых, зелёный финал */
     const traceCanvas = document.getElementById('traceCanvas');
