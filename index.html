@@ -16,6 +16,7 @@
       --accent-soft: #ead7c8;
       --ok: #6f8f72;
       --ok-soft: #e6f0e7;
+      --line-ok: #8fa88e;
       --err-soft: #e6d3cb;
       --chalk-bg: #2c3531;
       --sand-light: #edd9b9;
@@ -328,23 +329,17 @@
 
     @keyframes celebrate {
       0% { transform: scale(1); }
-      45% { transform: scale(1.05); }
+      45% { transform: scale(1.04); }
       100% { transform: scale(1); }
     }
-    .celebrate { animation: celebrate 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .celebrate { animation: celebrate 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
 
     @keyframes softFade {
       0% { opacity: 1; }
-      50% { opacity: 0.65; }
+      50% { opacity: 0.72; }
       100% { opacity: 1; }
     }
-    .soft-return { animation: softFade 0.32s ease; }
-
-    @keyframes wrongFlash {
-      0% { border-color: #b86b5e; background: var(--err-soft); }
-      100% { border-color: var(--line); background: var(--paper); }
-    }
-    .wrong-flash { animation: wrongFlash 0.42s ease; }
+    .soft-return { animation: softFade 0.28s ease; }
 
     .star-burst {
       position: fixed;
@@ -402,8 +397,12 @@
       touch-action: none;
     }
     .connect-card img { width: 62px; height: 62px; }
-    .connect-card.selected, .connect-card.hover-target { border-color: #8fa88e; background: #eef3ee; }
-    .connect-card.matched { border-color: var(--line); background: var(--paper); }
+    .connect-card.selected,
+    .connect-card.hover-target,
+    .connect-card.matched {
+      border-color: var(--line);
+      background: var(--paper);
+    }
     .connect-svg {
       position: absolute;
       inset: 0;
@@ -435,8 +434,12 @@
       cursor: pointer;
       touch-action: none;
     }
-    .half-slot.active, .half-slot.hover-target { border-color: #8fa88e; background: #eef3ee; }
-    .half-slot.solved { border-color: var(--line); background: var(--paper); }
+    .half-slot.active,
+    .half-slot.hover-target,
+    .half-slot.solved {
+      border-color: var(--line);
+      background: var(--paper);
+    }
     .half-crop { width: 74px; height: 78px; overflow: hidden; position: relative; pointer-events: none; border-radius: 8px; }
     .half-crop img { position: absolute; top: 0; width: 148px; height: 78px; max-width: none; }
     .half-crop.left { clip-path: inset(0 6px 0 0); }
@@ -469,7 +472,7 @@
       justify-content: center;
       overflow: hidden;
     }
-    .shadow-target.over { border-color: #8fa88e; background: rgba(143, 168, 142, 0.16); }
+    .shadow-target.over { border-color: var(--line-ok); background: rgba(143, 168, 142, 0.14); }
     .shadow-target.done { border-color: transparent; background: transparent; }
     .shadow-target img.silhouette {
       width: 96px;
@@ -516,7 +519,7 @@
       border: 2px dashed transparent;
       overflow: visible;
     }
-    .basket-wrap.over { border-color: #8fa88e; background: rgba(143, 168, 142, 0.16); }
+    .basket-wrap.over { border-color: var(--line-ok); background: rgba(143, 168, 142, 0.14); }
     .basket-wrap.done { border-color: transparent; background: transparent; }
     .basket-box {
       position: relative;
@@ -613,7 +616,7 @@
       min-width: 0;
     }
     .size-shelf-section:last-child { border-right: 0; }
-    .size-shelf-section.over { background: rgba(143, 168, 142, 0.22); }
+    .size-shelf-section.over { background: rgba(143, 168, 142, 0.2); }
     .size-shelf-section.done { background: transparent; }
 
     .finger-wrap {
@@ -1277,9 +1280,9 @@
 
       function softReturn(el) {
         if (REDUCED_MOTION) return;
-        el.classList.remove('soft-return', 'wrong-flash');
+        el.classList.remove('soft-return');
         void el.offsetWidth;
-        el.classList.add('soft-return', 'wrong-flash');
+        el.classList.add('soft-return');
       }
 
       function makeProgressDots(total, done) {
@@ -1660,12 +1663,12 @@
             if (!a || !b) return;
             const ra = a.getBoundingClientRect();
             const rb = b.getBoundingClientRect();
-            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#7a6d62'));
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#8fa88e'));
           });
           if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#8fa88e', '8 6'));
         };
 
-        const tryMatch = (pairId, targetCard, sourceCard) => {
+        const tryMatch = (pairId, targetCard) => {
           if (!selected || matched.has(pairId)) return;
           if (selected.idx === pairId) {
             matched.add(pairId);
@@ -1674,16 +1677,13 @@
             targetCard.classList.add('matched');
             pulseCelebrate(targetCard, true);
             updateProgressDots(dots, leftPairs.length, matched.size);
-            selected = null;
-            dragLine = null;
-            drawLines();
-          } else {
-            softReturn(targetCard);
-            if (sourceCard && sourceCard !== targetCard) softReturn(sourceCard);
           }
+          selected = null;
+          dragLine = null;
+          drawLines();
         };
 
-        const onBlur = () => { dragLine = null; drawLines(); };
+        const onBlur = () => { dragLine = null; selected = null; drawLines(); };
         window.addEventListener('blur', onBlur);
 
         const wireCardDrag = (card, side, pairId) => {
@@ -1691,7 +1691,6 @@
           card.addEventListener('pointerdown', e => {
             if (matched.has(pairId) || e.isPrimary === false) return;
             board.querySelectorAll('.connect-card').forEach(c => c.classList.remove('selected'));
-            card.classList.add('selected');
             selected = { idx: pairId, el: card, side };
             try { card.setPointerCapture(e.pointerId); } catch (_) {}
             const br = board.getBoundingClientRect();
@@ -1705,23 +1704,18 @@
             const br = board.getBoundingClientRect();
             dragLine.x2 = e.clientX - br.left;
             dragLine.y2 = e.clientY - br.top;
-            oppCol.querySelectorAll('.connect-card').forEach(oc => {
-              const rr = oc.getBoundingClientRect();
-              oc.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
-            });
             drawLines();
           });
           const end = e => {
             try { if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId); } catch (_) {}
             let hit = null;
             oppCol.querySelectorAll('.connect-card').forEach(oc => {
-              oc.classList.remove('hover-target');
               const rr = oc.getBoundingClientRect();
               if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = oc;
             });
             dragLine = null;
-            if (hit) tryMatch(hit.dataset.pair, hit, card);
-            else drawLines();
+            if (hit) tryMatch(hit.dataset.pair, hit);
+            else { selected = null; drawLines(); }
           };
           card.addEventListener('pointerup', end);
           card.addEventListener('pointercancel', end);
@@ -1751,7 +1745,7 @@
           card.appendChild(createSprite(rKey));
           wireCardDrag(card, 'right', realIdx);
           card.addEventListener('keydown', e => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryMatch(realIdx, card, null); }
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryMatch(realIdx, card); }
           });
           rightCol.appendChild(card);
         });
@@ -1808,7 +1802,7 @@
             if (!a || !b) return;
             const ra = a.getBoundingClientRect();
             const rb = b.getBoundingClientRect();
-            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + ra.height / 2 - br.top, '#7a6d62'));
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + ra.height / 2 - br.top, '#8fa88e'));
           });
           if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#8fa88e', '8 6'));
         };
@@ -1820,7 +1814,6 @@
           slot.addEventListener('pointerdown', e => {
             if (solved.has(key) || e.isPrimary === false) return;
             board.querySelectorAll('.half-slot.active').forEach(s => s.classList.remove('active'));
-            slot.classList.add('active');
             activeSlot = { el: slot, side, key };
             try { slot.setPointerCapture(e.pointerId); } catch (_) {}
             const br = board.getBoundingClientRect();
@@ -1834,11 +1827,6 @@
             const br = board.getBoundingClientRect();
             dragLine.x2 = e.clientX - br.left;
             dragLine.y2 = e.clientY - br.top;
-            const opp = side === 'left' ? 'right' : 'left';
-            board.querySelectorAll(`.half-slot[data-side="${opp}"]`).forEach(rs => {
-              const rr = rs.getBoundingClientRect();
-              rs.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
-            });
             drawLines();
           });
           const end = e => {
@@ -1846,7 +1834,6 @@
             const opp = side === 'left' ? 'right' : 'left';
             let hit = null;
             board.querySelectorAll(`.half-slot[data-side="${opp}"]`).forEach(rs => {
-              rs.classList.remove('hover-target');
               const rr = rs.getBoundingClientRect();
               if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rs;
             });
@@ -1861,9 +1848,6 @@
               target.appendChild(createSprite(key, 'half-whole'));
               pulseCelebrate(target, true);
               updateProgressDots(dots, items.length, solved.size);
-            } else if (hit) {
-              softReturn(hit);
-              softReturn(slot);
             }
             activeSlot = null;
             drawLines();
