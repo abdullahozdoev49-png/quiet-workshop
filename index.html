@@ -459,7 +459,7 @@
     }
     .shadow-drag-slot { width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; }
     .draggable-item { width: 100px; height: 100px; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
-    .draggable-item img { width: 96px; height: 96px; max-width: 96px; max-height: 96px; object-fit: contain; }
+    .draggable-item img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
     .shadow-target {
       width: 122px;
       height: 122px;
@@ -473,24 +473,11 @@
     .no-hints .shadow-target { border-color: transparent; background: transparent; }
     .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.45); }
     .shadow-target.done { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
-    .shadow-target img.silhouette-mask {
+    .shadow-target img.silhouette {
       width: 96px;
       height: 96px;
-      object-fit: contain;
-      background-color: rgba(61, 52, 45, 0.28);
-      -webkit-mask-repeat: no-repeat;
-      -webkit-mask-position: center;
-      -webkit-mask-size: contain;
-      mask-repeat: no-repeat;
-      mask-position: center;
-      mask-size: contain;
-      pointer-events: none;
-    }
-    .shadow-target.done img.settled-sprite {
-      width: 96px;
-      height: 96px;
-      object-fit: contain;
-      pointer-events: none;
+      filter: brightness(0) opacity(0.72) !important;
+      -webkit-filter: brightness(0) opacity(0.72) !important;
     }
 
     /* 4. Корзины */
@@ -938,26 +925,11 @@
         ['apple_split', 'cup_split', 'house_split']
       ];
 
-      /* Все одиночные предметы без половинок и корзины — по одному в раунде */
-      const SHADOW_POOL = [
-        'boat', 'tree', 'umbrella',
-        'apple', 'orange', 'banana',
-        'pear', 'cabbage', 'cucumber',
-        'tomato', 'cup', 'saucer',
-        'key', 'lock', 'pencil',
-        'paper', 'sock', 'hat',
-        'scarf', 'spoon', 'bowl',
-        'pyramid', 'bucket', 'cloud'
+      const SHADOW_ITEMS = [
+        { id: 'boat', img: 'boat', shadow: 'boat_shadow' },
+        { id: 'tree', img: 'tree', shadow: 'tree_shadow' },
+        { id: 'umbrella', img: 'umbrella', shadow: 'umbrella_shadow' }
       ];
-
-      const SHADOW_ROUNDS = (() => {
-        const rounds = [];
-        for (let i = 0; i < SHADOW_POOL.length; i += 3) {
-          const chunk = SHADOW_POOL.slice(i, i + 3);
-          if (chunk.length === 3) rounds.push(chunk);
-        }
-        return rounds;
-      })();
 
       const SORT_QUEUE = [
         ['banana', 'orange'],
@@ -998,7 +970,6 @@
         hiddenGames: [],
         connectIdx: 0,
         halvesIdx: 0,
-        shadowRoundIdx: 0,
         sortQueueIdx: 0,
         sizeSetIdx: 0,
         fingerIdx: 0
@@ -1238,24 +1209,6 @@
           img.replaceWith(badge);
         };
         return img;
-      }
-
-      function createSilhouetteSprite(key) {
-        const el = document.createElement('img');
-        el.className = 'sprite silhouette-mask';
-        el.alt = '';
-        el.draggable = false;
-        const url = ASSET_MAP[key] || '';
-        el.src = url;
-        el.style.webkitMaskImage = `url("${url}")`;
-        el.style.maskImage = `url("${url}")`;
-        el.onerror = () => {
-          const badge = document.createElement('div');
-          badge.className = 'sprite-fallback';
-          badge.textContent = key;
-          el.replaceWith(badge);
-        };
-        return el;
       }
 
       function createSvgLine(x1, y1, x2, y2, color, dash = '') {
@@ -1560,7 +1513,7 @@
         document.body.classList.toggle('no-hints', !e.target.checked);
       });
       document.getElementById('resetProgressBtn').addEventListener('click', () => {
-        saveState({ connectIdx: 0, halvesIdx: 0, shadowRoundIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0 });
+        saveState({ connectIdx: 0, halvesIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0 });
         closeAdultModal();
         if (currentView !== 'home') openView(currentView);
       });
@@ -1840,7 +1793,7 @@
             if (!a || !b) return;
             const ra = a.getBoundingClientRect();
             const rb = b.getBoundingClientRect();
-            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + ra.height / 2 - br.top, '#6f8f72'));
           });
           if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
         };
@@ -1929,23 +1882,27 @@
       }
 
       /* ========================
-         3. Тени (силуэты по маске PNG, наборы без половинок, фикс размера)
+         3. Тени
          ======================== */
       function renderShadows(panel, progressSlot) {
-        const roundIdx = (state.shadowRoundIdx || 0) % SHADOW_ROUNDS.length;
-        const roundKeys = SHADOW_ROUNDS[roundIdx];
-        const items = [...roundKeys].sort(() => Math.random() - 0.5);
-        const dots = makeProgressDots(items.length, 0);
+        const shuffleDifferent = arr => {
+          if (arr.length < 2) return [...arr];
+          const base = [...arr];
+          let out = [...arr].sort(() => Math.random() - 0.5);
+          for (let i = 0; i < 8 && out.every((x, idx) => x.id === base[idx].id); i++) {
+            out = [...arr].sort(() => Math.random() - 0.5);
+          }
+          return out;
+        };
+
+        const dragsOrder = [...SHADOW_ITEMS].sort(() => Math.random() - 0.5);
+        const targetsOrder = shuffleDifferent(dragsOrder);
+        const dots = makeProgressDots(SHADOW_ITEMS.length, 0);
         progressSlot.appendChild(dots);
         let done = 0;
 
         panel.innerHTML = `
-          <div class="panel-head">
-            <div class="sub-controls">
-              <button class="chip-btn" id="resetShadows">Заново</button>
-              <button class="chip-btn" id="nextShadows">Другой набор</button>
-            </div>
-          </div>
+          <div class="panel-head"><button class="chip-btn" id="resetShadows">Заново</button></div>
           <div class="shadows-wrap">
             <div class="shadows-row" id="shadowDrags"></div>
             <div class="shadows-row" id="shadowTargets"></div>
@@ -1955,34 +1912,38 @@
         const targetsRow = panel.querySelector('#shadowTargets');
         const cancels = [];
 
-        items.forEach(key => {
+        targetsOrder.forEach(item => {
           const target = document.createElement('div');
           target.className = 'shadow-target';
-          target.dataset.id = key;
-          target.appendChild(createSilhouetteSprite(key));
+          target.dataset.id = item.id;
+          const shadowImg = createSprite(item.shadow || item.img, 'silhouette');
+          shadowImg.onerror = () => {
+            shadowImg.onerror = null;
+            shadowImg.src = ASSET_MAP[item.img] || '';
+          };
+          target.appendChild(shadowImg);
           targetsRow.appendChild(target);
+        });
 
+        dragsOrder.forEach(item => {
           const slot = document.createElement('div');
           slot.className = 'shadow-drag-slot';
           const drag = document.createElement('div');
           drag.className = 'draggable-item';
-          const sprite = createSprite(key);
-          sprite.style.width = '96px';
-          sprite.style.height = '96px';
-          drag.appendChild(sprite);
+          drag.appendChild(createSprite(item.img));
 
           const c = attachFreeDrag(drag, {
             onMove(rect) {
               targetsRow.querySelectorAll('.shadow-target').forEach(t => {
-                t.classList.toggle('over', !t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect(), 4));
+                t.classList.toggle('over', !t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect()));
               });
             },
             onDrop(rect) {
               let hit = null, wrong = null;
               targetsRow.querySelectorAll('.shadow-target').forEach(t => {
                 t.classList.remove('over');
-                if (!t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect(), 4)) {
-                  if (t.dataset.id === key) hit = t; else wrong = t;
+                if (!t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect())) {
+                  if (t.dataset.id === item.id) hit = t; else wrong = t;
                 }
               });
               if (hit) {
@@ -1990,20 +1951,13 @@
                 drag.remove();
                 hit.classList.add('done');
                 hit.innerHTML = '';
-                const settled = createSprite(key, 'settled-sprite');
-                settled.style.width = '96px';
-                settled.style.height = '96px';
-                hit.appendChild(settled);
+                hit.appendChild(createSprite(item.img));
                 done++;
-                updateProgressDots(dots, items.length, done);
+                updateProgressDots(dots, SHADOW_ITEMS.length, done);
                 pulseCelebrate(hit, true);
-              } else {
-                softReturn(drag);
-                if (wrong) softReturn(wrong);
+              } else if (wrong) {
+                softReturn(wrong);
               }
-            },
-            onCancel() {
-              softReturn(drag);
             }
           });
           cancels.push(c);
@@ -2012,10 +1966,6 @@
         });
 
         panel.querySelector('#resetShadows').addEventListener('click', () => openView('shadows'));
-        panel.querySelector('#nextShadows').addEventListener('click', () => {
-          saveState({ shadowRoundIdx: (roundIdx + 1) % SHADOW_ROUNDS.length });
-          openView('shadows');
-        });
         viewCleanup = () => cancels.forEach(fn => fn());
       }
 
