@@ -64,7 +64,6 @@
       padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(14px + var(--safe-left));
     }
 
-    /* Постоянное солнечное «Окно дождя» сверху */
     .rain-strip {
       position: relative;
       height: 58px;
@@ -91,7 +90,6 @@
     }
     .rain-strip-btn.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 
-    /* Шапка главного экрана */
     .home-header {
       display: flex;
       align-items: center;
@@ -142,7 +140,6 @@
       pointer-events: none;
     }
 
-    /* Сетка карточек на главном экране */
     .home-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -199,7 +196,6 @@
     }
     .home-card.rain-card svg { width: 64px; height: 64px; }
 
-    /* Верхняя панель внутри игры: только одна кнопка «Назад» + точки прогресса */
     .game-topbar {
       display: flex;
       align-items: center;
@@ -259,7 +255,6 @@
       transform: scale(1.1);
     }
 
-    /* Игровая панель */
     .panel {
       background: var(--paper-card);
       border: 1.5px solid var(--line);
@@ -330,7 +325,6 @@
       text-align: center;
     }
 
-    /* Тихий отклик успеха (без резкой тряски при ошибке) */
     @keyframes celebrate {
       0% { transform: scale(1); }
       45% { transform: scale(1.06); }
@@ -368,7 +362,6 @@
       100% { opacity: 0; transform: translate(-50%, -95%) scale(1.25); }
     }
 
-    /* Свободный перенос */
     .floating-drag {
       position: fixed !important;
       z-index: 9999 !important;
@@ -380,7 +373,6 @@
       filter: drop-shadow(0 10px 18px rgba(61, 52, 45, 0.18));
     }
 
-    /* 1. Соединения */
     .connect-board {
       position: relative;
       display: grid;
@@ -414,7 +406,6 @@
       z-index: 3;
     }
 
-    /* 2. Половинки */
     .halves-line-board {
       position: relative;
       display: grid;
@@ -447,7 +438,7 @@
     .half-crop.right img { left: -74px; }
     .half-whole { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
 
-    /* 3. Тени */
+    /* 3. Тени: чистые серые силуэты без пунктирных коробок и без раздувания после совпадения */
     .shadows-wrap { display: flex; flex-direction: column; gap: 32px; }
     .shadows-row {
       display: grid;
@@ -459,28 +450,39 @@
     }
     .shadow-drag-slot { width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; }
     .draggable-item { width: 100px; height: 100px; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
-    .draggable-item img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+    .draggable-item img { width: 96px; height: 96px; max-width: 96px; max-height: 96px; object-fit: contain; }
     .shadow-target {
       width: 122px;
       height: 122px;
       border-radius: 18px;
-      border: 2px dashed rgba(122, 109, 98, 0.42);
-      background: rgba(235, 226, 211, 0.32);
+      border: 2px solid transparent;
+      background: transparent;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
     }
-    .no-hints .shadow-target { border-color: transparent; background: transparent; }
-    .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.45); }
-    .shadow-target.done { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
+    .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.28); }
+    .shadow-target.done { border-color: var(--ok); background: var(--ok-soft); }
     .shadow-target img.silhouette {
       width: 96px;
       height: 96px;
-      filter: brightness(0) opacity(0.72) !important;
-      -webkit-filter: brightness(0) opacity(0.72) !important;
+      max-width: 96px;
+      max-height: 96px;
+      object-fit: contain;
+      filter: brightness(0) saturate(0) opacity(0.36) drop-shadow(0 0 1px rgba(61, 52, 45, 0.45)) !important;
+      -webkit-filter: brightness(0) saturate(0) opacity(0.36) drop-shadow(0 0 1px rgba(61, 52, 45, 0.45)) !important;
+    }
+    .shadow-target.done img {
+      width: 96px !important;
+      height: 96px !important;
+      max-width: 96px !important;
+      max-height: 96px !important;
+      object-fit: contain !important;
+      filter: none !important;
+      -webkit-filter: none !important;
     }
 
-    /* 4. Корзины */
     .sort-stage { max-width: 720px; margin: 0 auto; touch-action: none; user-select: none; }
     .sort-pool {
       display: grid;
@@ -563,7 +565,6 @@
     }
     .basket-badge img { width: 30px; height: 30px; object-fit: contain; }
 
-    /* 5. Большой — маленький */
     .size-layout { display: flex; flex-direction: column; gap: 26px; }
     .size-pool {
       display: grid;
@@ -608,7 +609,6 @@
     .size-shelf-section.over { background: rgba(234, 215, 200, 0.55); }
     .size-shelf-section.done { background: rgba(111, 143, 114, 0.18); }
 
-    /* 6. Пальчики */
     .finger-wrap {
       position: relative;
       border-radius: 18px;
@@ -632,7 +632,6 @@
     }
     .finger-knob.active { cursor: grabbing; transform: scale(1.06); background: var(--ok); }
 
-    /* 7 & 8. Полноэкранные холсты (Доска и Песочница) */
     .canvas-stage {
       position: relative;
       border-radius: 18px;
@@ -702,7 +701,6 @@
     }
     .chalk-swatch.active { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-2px); }
 
-    /* 9. Деревянные кубики */
     .wood-stage {
       position: relative;
       height: 360px;
@@ -766,7 +764,6 @@
     }
     .wood-form-btn:active { transform: scale(0.95); }
 
-    /* 10. Полноэкранный режим «Тихий дождь» */
     .rain-full {
       position: fixed;
       inset: 0;
@@ -791,7 +788,6 @@
       padding: calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) 14px calc(16px + var(--safe-left));
     }
 
-    /* Модалка «Для взрослых» */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -892,9 +888,6 @@
     (() => {
       'use strict';
 
-      /* ========================
-         Конфигурация и ассеты
-         ======================== */
       const SCHEMA_VERSION = 2;
       const STORAGE_KEY = 'quiet_workshop_v2';
       const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -957,16 +950,13 @@
         { id: 'rain',    title: 'Тихий дождь' }
       ];
 
-      /* ========================
-         Хранилище (с проверкой доступности)
-         ======================== */
       let storageAvailable = true;
       const defaultState = {
         v: SCHEMA_VERSION,
         muted: false,
         rainVol: 0.35,
         autoSort: false,
-        showHints: true,
+        showHints: false,
         hiddenGames: [],
         connectIdx: 0,
         halvesIdx: 0,
@@ -1000,9 +990,6 @@
         }
       }
 
-      /* ========================
-         Предзагрузка ассетов
-         ======================== */
       const assetStatus = {};
       function preloadAssets() {
         Object.entries(ASSET_MAP).forEach(([key, url]) => {
@@ -1014,9 +1001,6 @@
       }
       preloadAssets();
 
-      /* ========================
-         Единый AudioContext (успех, «тык-тык», дождь)
-         ======================== */
       const AudioEngine = (() => {
         let ctx = null;
         let rainNode = null;
@@ -1168,7 +1152,6 @@
         };
       })();
 
-      /* Пауза при сворачивании вкладки */
       let onPauseCallbacks = [];
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
@@ -1179,9 +1162,6 @@
         }
       });
 
-      /* ========================
-         Общие хелперы UI
-         ======================== */
       const appRoot = document.getElementById('appRoot');
       let currentView = 'home';
       let viewCleanup = null;
@@ -1271,7 +1251,6 @@
         dots.forEach((d, i) => d.classList.toggle('done', i < done));
       }
 
-      /* Удержание кнопки (для входа в кабинет взрослых и «Стереть всё») */
       function attachHoldButton(btn, ms, onComplete, fillSelector = '.hold-fill') {
         let timer = null;
         let fill = btn.querySelector(fillSelector);
@@ -1306,7 +1285,6 @@
         return cancel;
       }
 
-      /* Надёжный attachFreeDrag: захват за точку касания, защита от мультитача и blur */
       function attachFreeDrag(el, { onMove, onDrop, onCancel }) {
         let active = false;
         let pointerId = null;
@@ -1358,7 +1336,7 @@
           active = false;
           cleanupListeners();
           activeDragCancels.delete(cancel);
-          try { if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId); } catch (_) {}
+          try { if (pointerId !== null && el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId); } catch (_) {}
           const rect = el.getBoundingClientRect();
           resetVisual();
           pointerId = null;
@@ -1397,9 +1375,6 @@
         return cancel;
       }
 
-      /* ========================
-         SVG-иконки карточек
-         ======================== */
       function getCardIconSvg(id) {
         const icons = {
           connect: `<svg viewBox="0 0 80 80" aria-hidden="true">
@@ -1457,9 +1432,6 @@
         return icons[id] || '';
       }
 
-      /* ========================
-         Кабинет «Для взрослых»
-         ======================== */
       const adultModal = document.getElementById('adultModal');
       let lastTriggerBtn = null;
 
@@ -1470,7 +1442,7 @@
         document.getElementById('soundPrefToggle').checked = !state.muted;
         document.getElementById('rainVolRange').value = Math.round(state.rainVol * 100);
         document.getElementById('autoSortToggle').checked = !!state.autoSort;
-        document.getElementById('hintsToggle').checked = state.showHints !== false;
+        document.getElementById('hintsToggle').checked = !!state.showHints;
 
         const visGrid = document.getElementById('visGrid');
         visGrid.innerHTML = '';
@@ -1525,11 +1497,8 @@
         if (e.key === 'Escape' && adultModal.classList.contains('open')) closeAdultModal();
       });
 
-      document.body.classList.toggle('no-hints', state.showHints === false);
+      document.body.classList.toggle('no-hints', !state.showHints);
 
-      /* ========================
-         Навигация
-         ======================== */
       function openView(viewId) {
         cancelAllDrags();
         document.querySelectorAll('.canvas-stage.css-fullscreen').forEach(el => el.classList.remove('css-fullscreen'));
@@ -1578,9 +1547,6 @@
         if (viewId === 'wood')    renderWood(panel, rightSlot);
       }
 
-      /* ========================
-         Главный экран-витрина
-         ======================== */
       function renderHome() {
         const header = document.createElement('header');
         header.className = 'home-header';
@@ -1611,9 +1577,6 @@
         appRoot.append(header, grid);
       }
 
-      /* ========================
-         1. Соединения
-         ======================== */
       function renderConnect(panel, progressSlot) {
         const roundIdx = state.connectIdx % CONNECT_ROUNDS.length;
         const leftPairs = CONNECT_ROUNDS[roundIdx];
@@ -1747,9 +1710,6 @@
         viewCleanup = () => { ro.disconnect(); window.removeEventListener('blur', onBlur); };
       }
 
-      /* ========================
-         2. Половинки (старт с любой стороны + целый предмет)
-         ======================== */
       function renderHalves(panel, progressSlot) {
         const roundIdx = state.halvesIdx % HALVES_ROUNDS.length;
         const items = HALVES_ROUNDS[roundIdx];
@@ -1881,15 +1841,12 @@
         viewCleanup = () => { ro.disconnect(); window.removeEventListener('blur', onBlur); };
       }
 
-      /* ========================
-         3. Тени
-         ======================== */
       function renderShadows(panel, progressSlot) {
         const shuffleDifferent = arr => {
           if (arr.length < 2) return [...arr];
           const base = [...arr];
           let out = [...arr].sort(() => Math.random() - 0.5);
-          for (let i = 0; i < 8 && out.every((x, idx) => x.id === base[idx].id); i++) {
+          for (let i = 0; i < 10 && out.every((x, idx) => x.id === base[idx].id); i++) {
             out = [...arr].sort(() => Math.random() - 0.5);
           }
           return out;
@@ -1951,7 +1908,9 @@
                 drag.remove();
                 hit.classList.add('done');
                 hit.innerHTML = '';
-                hit.appendChild(createSprite(item.img));
+                const doneImg = createSprite(item.img);
+                doneImg.style.cssText = 'width:96px;height:96px;max-width:96px;max-height:96px;object-fit:contain;';
+                hit.appendChild(doneImg);
                 done++;
                 updateProgressDots(dots, SHADOW_ITEMS.length, done);
                 pulseCelebrate(hit, true);
@@ -1969,9 +1928,6 @@
         viewCleanup = () => cancels.forEach(fn => fn());
       }
 
-      /* ========================
-         4. Корзины (3 шт. на вид, значок на корзинке, кнопка «Дальше» по умолчанию)
-         ======================== */
       function renderSort(panel, progressSlot) {
         const pair = SORT_QUEUE[state.sortQueueIdx % SORT_QUEUE.length];
         const perKind = 3;
@@ -2081,9 +2037,6 @@
         viewCleanup = () => cancels.forEach(fn => fn());
       }
 
-      /* ========================
-         5. Большой — маленький
-         ======================== */
       function renderSize(panel, progressSlot) {
         const set = SIZE_SETS[state.sizeSetIdx % SIZE_SETS.length];
         const sorted = [...set.scales].sort((a, b) => b - a);
@@ -2158,9 +2111,6 @@
         viewCleanup = () => cancels.forEach(fn => fn());
       }
 
-      /* ========================
-         6. Пальчики (якоря старт/финиш + плавный поиск по всей кривой)
-         ======================== */
       function renderFinger(panel, progressSlot) {
         const dots = makeProgressDots(1, 0);
         progressSlot.appendChild(dots);
@@ -2215,7 +2165,6 @@
           pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
           ctx.stroke();
 
-          /* Якоря старт и финиш */
           if (pts.length) {
             ctx.fillStyle = '#c77b58';
             ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, 14, 0, Math.PI * 2); ctx.fill();
@@ -2287,7 +2236,6 @@
         viewCleanup = () => ro.disconnect();
       }
 
-      /* Полноэкранный хелпер с CSS-фолбэком (iOS Safari) */
       function toggleStageFullscreen(stage, btn) {
         const isCssFull = stage.classList.contains('css-fullscreen');
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -2315,9 +2263,6 @@
         }
       }
 
-      /* ========================
-         7. Меловая доска (палитра, undo, удержание на «Стереть всё», сглаживание)
-         ======================== */
       function renderChalk(panel) {
         const colors = ['#f4efe6', '#f0c97d', '#c77b58', '#8fa88e', '#8aa3b5', '#b09cb8', '#c8a165'];
         panel.innerHTML = `
@@ -2456,9 +2401,6 @@
         viewCleanup = () => ro.disconnect();
       }
 
-      /* ========================
-         8. Песочница (отдельные слои: фон песка и штрихи)
-         ======================== */
       function renderSand(panel) {
         panel.innerHTML = `
           <div class="canvas-stage sand-theme" id="sandStage">
@@ -2609,9 +2551,6 @@
         viewCleanup = () => ro.disconnect();
       }
 
-      /* ========================
-         9. Деревянные кубики (конструктор с магнитной посадкой)
-         ======================== */
       function renderWood(panel) {
         panel.innerHTML = `
           <div class="canvas-stage" id="woodStageWrap" style="border-color:#c9b394;background:transparent;">
@@ -2689,11 +2628,9 @@
           let snappedY = y;
           let snappedX = Math.max(4, Math.min(sr.width - w - 4, x));
 
-          /* Магнитная посадка на пол */
           if (Math.abs((y + h) - floorY) < 26 || (y + h) > floorY) {
             snappedY = floorY - h;
           } else {
-            /* Магнитная посадка на верхнюю грань другой плоской детали */
             blocks.forEach(b => {
               if (b === el) return;
               const bx = parseFloat(b.style.left) || 0;
@@ -2817,9 +2754,6 @@
         };
       }
 
-      /* ========================
-         10. Полноэкранный «Тихий дождь»
-         ======================== */
       function renderFullRain() {
         const wrap = document.createElement('div');
         wrap.className = 'rain-full';
@@ -2920,7 +2854,6 @@
         };
       }
 
-      /* Постоянное солнечное окно дождя вверху экрана */
       const rainStrip = document.createElement('div');
       rainStrip.className = 'rain-strip';
       rainStrip.innerHTML = `
@@ -2982,7 +2915,6 @@
         });
       })();
 
-      /* Старт */
       openView('home');
     })();
   </script>
