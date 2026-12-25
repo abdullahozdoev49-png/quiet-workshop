@@ -961,7 +961,21 @@
       const SIZE_SETS = [
         { id: 'bucket', scales: [138, 106, 78] },
         { id: 'cloud', scales: [138, 104, 76] },
-        { id: 'pyramid', scales: [146, 112, 82] }
+        { id: 'pyramid', scales: [146, 112, 82] },
+        { id: 'orange', scales: [136, 104, 76] },
+        { id: 'banana', scales: [138, 106, 76] },
+        { id: 'apple', scales: [136, 104, 76] },
+        { id: 'pear', scales: [138, 106, 76] },
+        { id: 'cucumber', scales: [140, 106, 76] },
+        { id: 'tomato', scales: [134, 102, 74] },
+        { id: 'cabbage', scales: [140, 106, 78] },
+        { id: 'cup', scales: [136, 104, 76] },
+        { id: 'key', scales: [138, 106, 76] },
+        { id: 'lock', scales: [136, 104, 76] },
+        { id: 'hat', scales: [140, 106, 78] },
+        { id: 'boat', scales: [142, 108, 78] },
+        { id: 'tree', scales: [146, 110, 80] },
+        { id: 'umbrella', scales: [144, 110, 80] }
       ];
 
       const GAMES_META = [
@@ -2078,7 +2092,8 @@
       }
 
       function renderSize(panel, progressSlot) {
-        const set = SIZE_SETS[state.sizeSetIdx % SIZE_SETS.length];
+        const setIdx = state.sizeSetIdx % SIZE_SETS.length;
+        const set = SIZE_SETS[setIdx];
         const sorted = [...set.scales].sort((a, b) => b - a);
         const shuffled = [...set.scales].sort(() => Math.random() - 0.5);
         const dots = makeProgressDots(sorted.length, 0);
@@ -2145,7 +2160,7 @@
         });
 
         panel.querySelector('#nextSizeBtn').addEventListener('click', () => {
-          saveState({ sizeSetIdx: (state.sizeSetIdx + 1) % SIZE_SETS.length });
+          saveState({ sizeSetIdx: (setIdx + 1) % SIZE_SETS.length });
           openView('size');
         });
         viewCleanup = () => cancels.forEach(fn => fn());
