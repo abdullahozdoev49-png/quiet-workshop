@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f0e4" />
   <title>Тихая мастерская</title>
   <style>
     :root {
@@ -16,9 +17,15 @@
       --ok: #6f8f72;
       --ok-soft: #e6f0e7;
       --chalk-bg: #2c3531;
-      --sand-bg: #ead7b7;
+      --sand-light: #edd9b9;
+      --sand-ochre: #e2c598;
+      --sand-dark: #c9a87c;
       --shadow: 0 8px 24px rgba(61, 52, 45, 0.08);
-      --radius: 20px;
+      --radius: 22px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -29,82 +36,287 @@
       background: var(--paper);
       color: var(--ink);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
+      min-height: 100dvh;
       overscroll-behavior: none;
     }
 
-    .app { max-width: 940px; margin: 0 auto; padding: 12px 16px 36px; }
+    h1, h2, h3, button, .no-select, .home-card, .chip-btn, .icon-btn, .wood-form-btn {
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
-    /* Компактное окно дождя наверху */
-    .rain-strip {
-      position: relative;
-      height: 56px;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid #2b3740;
-      background: linear-gradient(180deg, #32404a 0%, #4b5d69 100%);
+    button:focus-visible, input:focus-visible, .connect-card:focus-visible, .half-slot:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    /* Шапка главного экрана */
+    .home-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .home-header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .home-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      min-width: 48px;
+      min-height: 48px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
+      background: var(--paper-card);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       padding: 0 14px;
-      margin-bottom: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(61, 52, 45, 0.06);
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+    .icon-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
+    .hold-btn .hold-ring {
+      position: absolute;
+      inset: 0;
+      background: rgba(199, 123, 88, 0.25);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
+
+    /* Сетка карточек на главном экране */
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (min-width: 680px) {
+      .home-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+    .home-card {
+      background: var(--paper-card);
+      border: 1.5px solid var(--line);
+      border-radius: 22px;
+      padding: 16px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 144px;
+      cursor: pointer;
       box-shadow: var(--shadow);
+      transition: transform 0.16s ease, border-color 0.16s ease;
     }
-    .rain-strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .rain-label { position: relative; z-index: 2; color: #eef5f8; font-size: 13px; font-weight: 600; }
-    .rain-controls { position: relative; z-index: 2; display: flex; gap: 8px; align-items: center; }
-    .rain-btn {
-      border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(255,255,255,0.14);
-      color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    .home-card:active { transform: scale(0.97); }
+    .home-card:hover { border-color: var(--accent); }
+    .home-card svg {
+      width: 78px;
+      height: 78px;
+      display: block;
     }
-    .rain-btn.on { background: var(--ok); border-color: var(--ok); }
+    .home-card-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.2;
+    }
+    .home-card.rain-card {
+      grid-column: span 2;
+      min-height: 118px;
+      flex-direction: row;
+      justify-content: center;
+      gap: 18px;
+      background: linear-gradient(135deg, #32404a 0%, #4b5d69 100%);
+      border-color: #2b3740;
+      color: #eef5f8;
+    }
+    .home-card.rain-card .home-card-label {
+      color: #eef5f8;
+      font-size: 17px;
+    }
+    .home-card.rain-card svg { width: 64px; height: 64px; }
 
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-    .title-wrap h1 { margin: 0; font-size: 22px; font-weight: 700; }
-    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
-    .nav-btn {
-      border: 1px solid var(--line); background: var(--paper-card); color: var(--ink);
-      padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
-      transition: background 0.18s, border-color 0.18s, transform 0.12s;
+    /* Верхняя панель внутри игры: только одна кнопка «Назад» + точки прогресса */
+    .game-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
     }
-    .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .game-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .back-btn {
+      min-width: 52px;
+      min-height: 48px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
+      background: var(--paper-card);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(61, 52, 45, 0.06);
+    }
+    .back-btn svg { width: 22px; height: 22px; }
+    .game-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .progress-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(223, 212, 195, 0.35);
+    }
+    .progress-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--line);
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+    .progress-dot.done {
+      background: var(--ok);
+      transform: scale(1.1);
+    }
 
-    /* Страница книжки */
+    /* Игровая панель */
     .panel {
       background: var(--paper-card);
-      border: 1px solid var(--line);
+      border: 1.5px solid var(--line);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 18px;
       box-shadow: var(--shadow);
-      min-height: 460px;
+      min-height: 440px;
       position: relative;
+      overflow: hidden;
     }
-    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-    .panel-head h2 { margin: 0; font-size: 18px; }
-    .sub-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     .chip-btn {
-      border: 1px solid var(--line); background: var(--paper); color: var(--ink);
-      padding: 7px 13px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+      min-height: 48px;
+      min-width: 48px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 8px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
     }
     .chip-btn.active { background: var(--accent-soft); border-color: var(--accent); }
     .chip-btn.primary { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .chip-btn.hold-action .hold-fill {
+      position: absolute;
+      inset: 0;
+      background: rgba(199, 123, 88, 0.32);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+    }
 
-    .sprite { object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+    .sprite {
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+    .sprite-fallback {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
 
-    /* Тихий отклик «молодец» без текста */
+    /* Тихий отклик успеха (без резкой тряски при ошибке) */
     @keyframes celebrate {
       0% { transform: scale(1); }
-      45% { transform: scale(1.08); }
+      45% { transform: scale(1.06); }
       100% { transform: scale(1); }
     }
-    @keyframes nudge {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-7px); }
-      75% { transform: translateX(7px); }
+    .celebrate { animation: celebrate 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes softFade {
+      0% { opacity: 1; }
+      50% { opacity: 0.65; }
+      100% { opacity: 1; }
     }
-    .celebrate { animation: celebrate 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
-    .nudge { animation: nudge 0.28s ease; }
+    .soft-return { animation: softFade 0.32s ease; }
 
     .star-burst {
       position: fixed;
@@ -113,59 +325,90 @@
       display: flex;
       gap: 6px;
       transform: translate(-50%, -50%);
-      animation: burstFade 0.85s ease forwards;
+      animation: burstFade 0.8s ease forwards;
     }
     .star-burst span {
       width: 10px;
       height: 10px;
       border-radius: 999px;
       background: var(--ok);
-      box-shadow: 0 0 0 3px rgba(111, 143, 114, 0.25);
+      box-shadow: 0 0 0 3px rgba(111, 143, 114, 0.22);
     }
-    .star-burst span:nth-child(2) { background: #e2b463; transform: translateY(-8px); }
+    .star-burst span:nth-child(2) { background: #e2b463; transform: translateY(-7px); }
     .star-burst span:nth-child(3) { background: var(--accent); }
     @keyframes burstFade {
-      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.7); }
-      100% { opacity: 0; transform: translate(-50%, -95%) scale(1.35); }
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.75); }
+      100% { opacity: 0; transform: translate(-50%, -95%) scale(1.25); }
     }
 
-    /* Свободный перенос поверх всего экрана */
+    /* Свободный перенос */
     .floating-drag {
       position: fixed !important;
       z-index: 9999 !important;
       margin: 0 !important;
       pointer-events: none !important;
       transition: none !important;
-      max-width: 120px !important;
-      max-height: 120px !important;
-      filter: none;
-      transform: scale(1.04) !important;
+      max-width: 132px !important;
+      max-height: 132px !important;
+      filter: drop-shadow(0 10px 18px rgba(61, 52, 45, 0.18));
     }
 
     /* 1. Соединения */
     .connect-board {
-      position: relative; display: grid; grid-template-columns: 1fr 1fr;
-      gap: 20px 64px; max-width: 660px; margin: 0 auto; touch-action: none;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 56px;
+      max-width: 660px;
+      margin: 0 auto;
+      touch-action: none;
     }
     .connect-col { display: flex; flex-direction: column; gap: 12px; z-index: 2; }
     .connect-card {
-      display: flex; align-items: center; justify-content: center; height: 84px;
-      border-radius: 16px; border: 2px solid var(--line); background: var(--paper);
-      cursor: pointer; touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 86px;
+      border-radius: 18px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      cursor: pointer;
+      touch-action: none;
     }
-    .connect-card img { width: 60px; height: 60px; }
+    .connect-card img { width: 62px; height: 62px; }
     .connect-card.selected, .connect-card.hover-target { border-color: var(--accent); background: var(--accent-soft); }
     .connect-card.matched { border-color: var(--ok); background: var(--ok-soft); }
-    .connect-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+    .connect-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
 
     /* 2. Половинки */
     .halves-line-board {
-      position: relative; display: grid; grid-template-columns: 1fr 1fr;
-      gap: 18px 72px; max-width: 660px; margin: 0 auto; touch-action: none;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 64px;
+      max-width: 660px;
+      margin: 0 auto;
+      touch-action: none;
     }
     .half-slot {
-      height: 94px; border-radius: 16px; border: 2px solid var(--line); background: var(--paper);
-      display: flex; align-items: center; justify-content: center; position: relative; z-index: 2; cursor: pointer; touch-action: none;
+      height: 98px;
+      border-radius: 18px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+      cursor: pointer;
+      touch-action: none;
     }
     .half-slot.active, .half-slot.hover-target { border-color: var(--accent); background: var(--accent-soft); }
     .half-slot.solved { border-color: var(--ok); background: var(--ok-soft); }
@@ -173,987 +416,2366 @@
     .half-crop img { position: absolute; top: 0; width: 140px; height: 78px; max-width: none; }
     .half-crop.left img { left: 0; }
     .half-crop.right img { left: -70px; }
+    .half-whole { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
 
-    /* 3. Тени — книжка без серых плашек у предметов */
-    .shadows-wrap { display: flex; flex-direction: column; gap: 36px; }
+    /* 3. Тени */
+    .shadows-wrap { display: flex; flex-direction: column; gap: 32px; }
     .shadows-row {
-      display: grid; grid-template-columns: repeat(3, minmax(88px, 1fr));
-      gap: 12px; align-items: center; justify-items: center; min-height: 128px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(84px, 1fr));
+      gap: 12px;
+      align-items: center;
+      justify-items: center;
+      min-height: 122px;
     }
-    .shadow-drag-slot { width: 114px; height: 114px; display: flex; align-items: center; justify-content: center; }
-    .draggable-item { width: 106px; height: 106px; cursor: grab; touch-action: none; }
+    .shadow-drag-slot { width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; }
+    .draggable-item { width: 100px; height: 100px; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
+    .draggable-item img { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
     .shadow-target {
-      width: 126px; height: 126px; border-radius: 18px;
-      border: 1.5px dashed rgba(122, 109, 98, 0.35); background: transparent;
-      display: flex; align-items: center; justify-content: center;
+      width: 122px;
+      height: 122px;
+      border-radius: 18px;
+      border: 2px dashed rgba(122, 109, 98, 0.42);
+      background: rgba(235, 226, 211, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.35); }
-    .shadow-target.done { border-style: solid; border-color: var(--ok); background: rgba(111, 143, 114, 0.14); }
+    .no-hints .shadow-target { border-color: transparent; background: transparent; }
+    .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.45); }
+    .shadow-target.done { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
     .shadow-target img.silhouette {
-      width: 98px; height: 98px;
-      filter: sepia(0.35) contrast(0.75) brightness(0.86) opacity(0.65);
+      width: 96px;
+      height: 96px;
+      filter: brightness(0.22) sepia(0.25) opacity(0.82);
     }
 
-    /* 4. Корзины — крупные корзинки, фрукты чуть торчат из-за края, подсказка-значок на самой корзинке */
+    /* 4. Корзины */
     .sort-stage { max-width: 720px; margin: 0 auto; touch-action: none; user-select: none; }
     .sort-pool {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 12px; min-height: 192px; margin-bottom: 22px; align-items: center; justify-items: center;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      min-height: 188px;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-items: center;
     }
     .sort-slot { width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; }
-    .sort-item { width: 82px; height: 82px; cursor: grab; touch-action: none; }
-    .sort-baskets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .sort-item { width: 82px; height: 82px; cursor: grab; touch-action: none; display: flex; align-items: center; justify-content: center; }
+    .sort-item img { width: 100%; height: 100%; }
+    .sort-baskets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .basket-wrap {
-      position: relative; height: 256px; display: flex; flex-direction: column;
-      align-items: center; justify-content: flex-end; padding: 10px 6px 8px; background: transparent;
-      border-radius: 20px; border: 1.5px dashed transparent; overflow: visible;
+      position: relative;
+      height: 248px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 8px 4px 6px;
+      border-radius: 20px;
+      border: 2px dashed transparent;
+      overflow: visible;
     }
     .basket-wrap.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.35); }
     .basket-wrap.done { border-color: var(--ok); background: rgba(111, 143, 114, 0.14); }
     .basket-box {
-      position: relative; width: 100%; max-width: 228px; height: 204px;
-      display: flex; align-items: flex-end; justify-content: center;
+      position: relative;
+      width: 100%;
+      max-width: 224px;
+      height: 200px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
     }
     .basket-contents {
-      position: absolute; bottom: 72px; left: 12px; right: 12px; height: 78px;
-      display: block; z-index: 8; pointer-events: none;
+      position: absolute;
+      bottom: 70px;
+      left: 8px;
+      right: 8px;
+      height: 78px;
+      z-index: 8;
+      pointer-events: none;
     }
     .basket-contents img {
-      position: absolute; bottom: 0; left: 50%; width: 54px; height: 54px;
-      object-fit: contain; transform-origin: 50% 85%;
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      transform-origin: 50% 85%;
     }
     .basket-img {
-      width: 100%; height: 100%; object-fit: contain;
-      position: relative; z-index: 15; pointer-events: none;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      position: relative;
+      z-index: 15;
+      pointer-events: none;
     }
     .basket-badge {
-      position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
-      width: 44px; height: 44px; border-radius: 999px;
-      background: rgba(252, 249, 242, 0.92);
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(252, 249, 242, 0.94);
       border: 2px solid rgba(199, 123, 88, 0.55);
-      box-shadow: 0 4px 10px rgba(61, 52, 45, 0.18);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 25; pointer-events: none;
+      box-shadow: 0 4px 10px rgba(61, 52, 45, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      pointer-events: none;
     }
     .basket-badge img { width: 30px; height: 30px; object-fit: contain; }
 
-    /* 5. Большой — маленький: одна полка на 3 секции */
-    .size-layout { display: flex; flex-direction: column; gap: 28px; }
+    /* 5. Большой — маленький */
+    .size-layout { display: flex; flex-direction: column; gap: 26px; }
     .size-pool {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 14px; min-height: 168px; align-items: end; justify-items: center;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      min-height: 162px;
+      align-items: end;
+      justify-items: center;
     }
     .size-piece {
-      display: flex; align-items: flex-end; justify-content: center;
-      min-height: 156px; width: 100%; min-width: 0; cursor: grab; touch-action: none; padding: 6px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 150px;
+      width: 100%;
+      min-width: 0;
+      cursor: grab;
+      touch-action: none;
+      padding: 6px;
     }
     .size-piece.used { visibility: hidden; pointer-events: none; }
     .size-shelf-board {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 0; border-radius: 16px; overflow: hidden;
-      border: 2px solid #b59268; background: #efe3cf;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #b59268;
+      background: #efe3cf;
       box-shadow: inset 0 -12px 0 #c9a77c;
     }
     .size-shelf-section {
-      min-height: 174px; padding: 12px 8px 16px;
-      display: flex; align-items: flex-end; justify-content: center;
+      min-height: 168px;
+      padding: 12px 8px 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
       border-right: 1.5px dashed rgba(138, 100, 72, 0.45);
-      transition: background 0.18s; overflow: hidden; min-width: 0;
+      overflow: hidden;
+      min-width: 0;
     }
     .size-shelf-section:last-child { border-right: 0; }
     .size-shelf-section.over { background: rgba(234, 215, 200, 0.55); }
     .size-shelf-section.done { background: rgba(111, 143, 114, 0.18); }
 
     /* 6. Пальчики */
-    .finger-wrap { position: relative; border-radius: 18px; overflow: hidden; border: 1.5px solid var(--line); background: var(--paper); }
+    .finger-wrap {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+    }
     .finger-wrap canvas { display: block; width: 100%; height: 340px; touch-action: none; }
     .finger-knob {
-      position: absolute; width: 56px; height: 56px; margin-left: -28px; margin-top: -28px;
-      border-radius: 999px; background: var(--accent); border: 4px solid #fff;
-      box-shadow: 0 6px 18px rgba(61, 52, 45, 0.25); touch-action: none; cursor: grab;
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      margin-left: -29px;
+      margin-top: -29px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 4px solid #fff;
+      box-shadow: 0 6px 18px rgba(61, 52, 45, 0.25);
+      touch-action: none;
+      cursor: grab;
     }
-    .finger-knob.active { cursor: grabbing; transform: scale(1.08); background: var(--ok); }
+    .finger-knob.active { cursor: grabbing; transform: scale(1.06); background: var(--ok); }
 
-    /* 7. Меловая доска */
-    .chalk-stage { border-radius: 18px; overflow: hidden; border: 6px solid #8a6448; background: var(--chalk-bg); }
-    .chalk-stage:fullscreen { border: 0; border-radius: 0; }
-    .chalk-swatch { width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--line); cursor: pointer; padding: 0; }
-    .chalk-swatch.active { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-    /* 8. Песочница */
-    .sand-stage { border-radius: 18px; overflow: hidden; border: 6px solid #b59268; background: var(--sand-bg); }
-    .draw-canvas { display: block; width: 100%; height: 365px; touch-action: none; cursor: crosshair; }
-    .chalk-stage:fullscreen .draw-canvas { height: 100vh; }
-
-    /* Замок для взрослых */
-    .adult-lock-btn {
-      border: 1px solid var(--line); background: var(--paper); color: var(--muted);
-      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    /* 7 & 8. Полноэкранные холсты (Доска и Песочница) */
+    .canvas-stage {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 6px solid #8a6448;
+      background: var(--chalk-bg);
     }
+    .canvas-stage.sand-theme {
+      border-color: #b59268;
+      background: var(--sand-light);
+    }
+    .canvas-stage.css-fullscreen,
+    .canvas-stage:fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9000 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+    }
+    .draw-canvas {
+      display: block;
+      width: 100%;
+      height: 390px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .canvas-stage.css-fullscreen .draw-canvas,
+    .canvas-stage:fullscreen .draw-canvas {
+      height: 100dvh !important;
+    }
+    .canvas-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .floating-toolbar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 18px;
+      background: rgba(252, 249, 242, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(61, 52, 45, 0.14);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+    }
+    .floating-toolbar.collapsed .tool-group { display: none; }
+    .tool-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .chalk-swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 2.5px solid rgba(255,255,255,0.75);
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.16);
+      cursor: pointer;
+      padding: 0;
+    }
+    .chalk-swatch.active { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-2px); }
+
+    /* 9. Деревянные кубики */
+    .wood-stage {
+      position: relative;
+      height: 360px;
+      border-radius: 18px;
+      border: 2px solid #c9b394;
+      background: linear-gradient(180deg, #faf5eb 0%, #f1e6d2 82%, #d9c09c 82%, #c9ab82 100%);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .wood-trash {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      border: 2px dashed rgba(122, 109, 98, 0.45);
+      background: rgba(252, 249, 242, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: background 0.16s, border-color 0.16s, transform 0.16s;
+    }
+    .wood-trash.over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: scale(1.08);
+    }
+    .wood-block {
+      position: absolute;
+      cursor: grab;
+      touch-action: none;
+      transform-origin: center center;
+      filter: drop-shadow(0 4px 6px rgba(61, 52, 45, 0.16));
+      z-index: 10;
+    }
+    .wood-block.selected {
+      filter: drop-shadow(0 0 0 2px #c77b58) drop-shadow(0 8px 14px rgba(61, 52, 45, 0.22));
+      z-index: 25;
+    }
+    .wood-tray {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .wood-form-btn {
+      min-width: 62px;
+      min-height: 58px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 6px 10px;
+    }
+    .wood-form-btn:active { transform: scale(0.95); }
+
+    /* 10. Полноэкранный режим «Тихий дождь» */
+    .rain-full {
+      position: fixed;
+      inset: 0;
+      z-index: 8000;
+      background: linear-gradient(180deg, #27343d 0%, #3d4f5c 55%, #516673 100%);
+      display: flex;
+      flex-direction: column;
+    }
+    .rain-full canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .rain-full-ui {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) 14px calc(16px + var(--safe-left));
+    }
+
+    /* Модалка «Для взрослых» */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(44, 53, 49, 0.45);
-      display: none; align-items: center; justify-content: center; z-index: 10001; padding: 16px;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 53, 49, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10050;
+      padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      background: var(--paper-card); border: 1px solid var(--line); border-radius: 20px;
-      padding: 20px; width: 100%; max-width: 340px; box-shadow: var(--shadow);
+      background: var(--paper-card);
+      border: 1.5px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
     }
-    .modal-card h3 { margin: 0 0 12px; font-size: 17px; }
-    .modal-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .modal-input {
-      flex: 1; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line);
-      background: var(--paper); color: var(--ink); font-size: 15px;
-    }
+    .modal-card h3 { margin: 0 0 12px; font-size: 19px; }
     .modal-toggle {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+    .modal-toggle input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--ok); }
+    .modal-toggle input[type="range"] { width: 150px; accent-color: var(--accent); }
+    .vis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 12px;
+      padding: 8px 0 12px;
+    }
+    .vis-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .vis-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .storage-warn {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #f3e5d8;
+      font-size: 13px;
+      color: var(--ink);
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="rain-strip" id="rainStrip">
-      <canvas id="rainCanvas"></canvas>
-      <span class="rain-label">Окно дождя</span>
-      <div class="rain-controls">
-        <button class="rain-btn" id="rainSoundBtn">Звук дождя</button>
-        <button class="adult-lock-btn" id="adultLockBtn" title="Для взрослых">Взрослым</button>
-      </div>
+  <noscript>
+    <div style="padding:24px;font-family:sans-serif;text-align:center;">
+      Для работы «Тихой мастерской» нужен включённый JavaScript.
     </div>
+  </noscript>
 
-    <header class="topbar">
-      <div class="title-wrap"><h1>Тихая мастерская</h1></div>
-      <nav class="nav" id="mainNav">
-        <button class="nav-btn active" data-game="connect">Соединения</button>
-        <button class="nav-btn" data-game="halves">Половинки</button>
-        <button class="nav-btn" data-game="shadows">Тени</button>
-        <button class="nav-btn" data-game="sort">Корзины</button>
-        <button class="nav-btn" data-game="size">Большой — маленький</button>
-        <button class="nav-btn" data-game="finger">Пальчики</button>
-        <button class="nav-btn" data-game="chalk">Доска</button>
-        <button class="nav-btn" data-game="sand">Песочница</button>
-      </nav>
-    </header>
+  <div class="app" id="appRoot"></div>
 
-    <main class="panel" id="gamePanel"></main>
-  </div>
-
-  <div class="modal-backdrop" id="adultModal">
+  <div class="modal-backdrop" id="adultModal" role="dialog" aria-modal="true" aria-labelledby="adultModalTitle">
     <div class="modal-card">
-      <h3>Для взрослых</h3>
-      <div id="lockGate">
-        <p style="margin:0 0 10px;font-size:14px;color:var(--muted)" id="mathPrompt">3 + 4 = ?</p>
-        <div class="modal-row">
-          <input class="modal-input" id="mathAnswer" inputmode="numeric" placeholder="Ответ" />
-          <button class="chip-btn primary" id="unlockBtn">Открыть</button>
-        </div>
+      <h3 id="adultModalTitle">Для взрослых</h3>
+      <div id="storageWarn" class="storage-warn" style="display:none">
+        Браузер ограничил сохранение настроек (localStorage). Изменения действуют до закрытия вкладки.
       </div>
-      <div id="adultControls" style="display:none">
+      <div id="adultControls">
         <div class="modal-toggle">
-          <span>Тихие звуки успеха</span>
-          <input type="checkbox" id="soundPrefToggle" checked />
+          <label for="soundPrefToggle">Тихие звуки успеха и стука</label>
+          <input type="checkbox" id="soundPrefToggle" />
         </div>
-        <div class="modal-row" style="margin-top:12px">
-          <button class="chip-btn" id="resetProgressBtn">Сбросить прогресс</button>
+        <div class="modal-toggle">
+          <label for="rainVolRange">Громкость дождя</label>
+          <input type="range" id="rainVolRange" min="0" max="100" step="5" />
+        </div>
+        <div class="modal-toggle">
+          <label for="autoSortToggle">Автопереход в «Корзинах»</label>
+          <input type="checkbox" id="autoSortToggle" />
+        </div>
+        <div class="modal-toggle">
+          <label for="hintsToggle">Мягкие подсказки-рамки</label>
+          <input type="checkbox" id="hintsToggle" />
+        </div>
+        <div class="modal-toggle" style="flex-direction:column;align-items:stretch;">
+          <span>Показывать игры на главном экране</span>
+          <div class="vis-grid" id="visGrid"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px;">
+          <button class="chip-btn" id="resetProgressBtn" style="flex:1">Сбросить прогресс</button>
         </div>
       </div>
-      <button class="chip-btn" id="closeModalBtn" style="width:100%">Закрыть</button>
+      <button class="chip-btn primary" id="closeModalBtn" style="width:100%">Закрыть</button>
     </div>
   </div>
 
   <script>
-    const ASSET_MAP = {
-      key: './key.png', lock: './lock.png', pencil: './pencil.png', paper: './notebook.png',
-      cup: './cup.png', saucer: './saucer.png', sock: './sock.png', hat: './hat.png',
-      scarf: './scarf.png', spoon: './spoon.png', bowl: './bowl.png',
-      house_split: './house_split.png', ball_split: './ball_split.png',
-      apple_split: './apple_split.png', cup_split: './cup_split.png',
-      boat: './boat.png', boat_shadow: './boat_shadow.png',
-      tree: './tree.png', tree_shadow: './tree_shadow.png',
-      umbrella: './umbrella.png', umbrella_shadow: './umbrella_shadow.png',
-      basket: './basket.png', apple: './apple.png', pear: './pear.png', orange: './orange.png',
-      banana: './banana.png', cabbage: './cabbage.png', cucumber: './cucumber.png', tomato: './tomato.png',
-      pyramid: './pyramid.png', bucket: './bucket.png', cloud: './cloud.png'
-    };
+    (() => {
+      'use strict';
 
-    const CONNECT_PAIRS = [
-      ['key', 'lock'], ['pencil', 'paper'], ['cup', 'saucer'],
-      ['sock', 'sock'], ['hat', 'scarf'], ['spoon', 'bowl']
-    ];
-    const HALVES_ITEMS = ['house_split', 'ball_split', 'apple_split', 'cup_split'];
-    const SHADOW_ITEMS = [
-      { id: 'boat', img: 'boat', shadow: 'boat_shadow' },
-      { id: 'tree', img: 'tree', shadow: 'tree_shadow' },
-      { id: 'umbrella', img: 'umbrella', shadow: 'umbrella_shadow' }
-    ];
-    const SORT_QUEUE = [['banana', 'orange'], ['apple', 'pear'], ['cucumber', 'tomato']];
-    const SIZE_SETS = [
-      { id: 'bucket', scales: [138, 106, 78] },
-      { id: 'cloud', scales: [138, 104, 76] },
-      { id: 'pyramid', scales: [146, 112, 82] }
-    ];
+      /* ========================
+         Конфигурация и ассеты
+         ======================== */
+      const SCHEMA_VERSION = 2;
+      const STORAGE_KEY = 'quiet_workshop_v2';
+      const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const STORAGE_KEY = 'quiet_workshop_v1';
-    const panel = document.getElementById('gamePanel');
-    let state = loadState();
-    let sortQueueIdx = state.sortQueueIdx || 0;
-    let sizeSetIdx = state.sizeSetIdx || 0;
-    let fingerIdx = 0;
-    let viewCleanup = null;
-
-    function loadState() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (_) { return {}; }
-    }
-    function saveState(patch) {
-      state = { ...state, ...patch };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-    }
-
-    /* Мягкий звук успеха без резких сигналов */
-    let chimeCtx = null;
-    function playSoftChime() {
-      if (state.muted) return;
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!chimeCtx) chimeCtx = new Ctx();
-        const now = chimeCtx.currentTime;
-        const osc = chimeCtx.createOscillator();
-        const gain = chimeCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, now);
-        osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.16);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.045, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
-        osc.connect(gain); gain.connect(chimeCtx.destination);
-        osc.start(now); osc.stop(now + 0.34);
-      } catch (_) {}
-    }
-
-    function spawnBurst(x, y) {
-      const burst = document.createElement('div');
-      burst.className = 'star-burst';
-      burst.style.left = `${x}px`;
-      burst.style.top = `${y}px`;
-      burst.innerHTML = '<span></span><span></span><span></span>';
-      document.body.appendChild(burst);
-      setTimeout(() => burst.remove(), 880);
-    }
-
-    function pulseCelebrate(el, clientRect) {
-      el.classList.remove('celebrate');
-      void el.offsetWidth;
-      el.classList.add('celebrate');
-      playSoftChime();
-      const r = clientRect || el.getBoundingClientRect();
-      spawnBurst(r.left + r.width / 2, r.top + r.height / 2);
-    }
-    function pulseNudge(el) {
-      el.classList.remove('nudge');
-      void el.offsetWidth;
-      el.classList.add('nudge');
-    }
-
-    /* Модалка для взрослых */
-    (function initAdultModal() {
-      const modal = document.getElementById('adultModal');
-      const gate = document.getElementById('lockGate');
-      const controls = document.getElementById('adultControls');
-      const prompt = document.getElementById('mathPrompt');
-      const answer = document.getElementById('mathAnswer');
-      const toggle = document.getElementById('soundPrefToggle');
-      let expected = 7;
-
-      document.getElementById('adultLockBtn').addEventListener('click', () => {
-        const a = 2 + Math.floor(Math.random() * 5);
-        const b = 1 + Math.floor(Math.random() * 5);
-        expected = a + b;
-        prompt.textContent = `${a} + ${b} = ?`;
-        answer.value = '';
-        gate.style.display = 'block';
-        controls.style.display = 'none';
-        toggle.checked = !state.muted;
-        modal.classList.add('open');
-      });
-
-      document.getElementById('unlockBtn').addEventListener('click', () => {
-        if (Number(answer.value.trim()) === expected) {
-          gate.style.display = 'none';
-          controls.style.display = 'block';
-        } else {
-          pulseNudge(answer);
-        }
-      });
-
-      toggle.addEventListener('change', () => saveState({ muted: !toggle.checked }));
-      document.getElementById('resetProgressBtn').addEventListener('click', () => {
-        sortQueueIdx = 0; sizeSetIdx = 0;
-        saveState({ sortQueueIdx: 0, sizeSetIdx: 0 });
-        modal.classList.remove('open');
-        setGame(document.querySelector('.nav-btn.active')?.dataset.game || 'connect');
-      });
-      document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
-    })();
-
-    /* Верхнее окно дождя */
-    (function initTopRain() {
-      const strip = document.getElementById('rainStrip'), canvas = document.getElementById('rainCanvas');
-      const ctx = canvas.getContext('2d'), btn = document.getElementById('rainSoundBtn');
-      let w = 300, h = 56, audioCtx = null;
-
-      function resize() {
-        const r = strip.getBoundingClientRect();
-        w = Math.max(1, r.width); h = Math.max(1, r.height);
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      resize(); new ResizeObserver(resize).observe(strip);
-
-      const drops = Array.from({ length: 28 }, () => ({
-        x: Math.random() * 940, y: Math.random() * 56, len: 8 + Math.random() * 10, speed: 3 + Math.random() * 3
-      }));
-      const ripples = [];
-
-      function tick() {
-        ctx.clearRect(0, 0, w, h);
-        ctx.strokeStyle = 'rgba(225,240,248,0.5)'; ctx.lineWidth = 1.6;
-        drops.forEach(d => {
-          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 1, d.y + d.len); ctx.stroke();
-          d.y += d.speed; if (d.y > h) { d.y = -12; d.x = Math.random() * w; }
-        });
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          ctx.strokeStyle = `rgba(235,245,250,${rp.a})`;
-          ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
-          rp.r += 1.2; rp.a -= 0.04; if (rp.a <= 0) ripples.splice(i, 1);
-        }
-        requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-
-      strip.addEventListener('pointerdown', e => {
-        if (e.target.closest('button')) return;
-        const r = strip.getBoundingClientRect();
-        ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 4, a: 0.8 });
-      });
-
-      btn.addEventListener('click', () => {
-        if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; btn.classList.remove('on'); return; }
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        audioCtx = new Ctx();
-        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-        const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
-        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 850;
-        const gain = audioCtx.createGain(); gain.gain.value = 0.07;
-        src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); src.start();
-        btn.classList.add('on');
-      });
-    })();
-
-    function rectsOverlap(a, b, pad = 14) {
-      return !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
-    }
-
-    function createSprite(key, className = 'sprite') {
-      const img = document.createElement('img');
-      img.className = `sprite ${className}`; img.alt = key; img.draggable = false;
-      img.src = ASSET_MAP[key] || '';
-      img.onerror = () => {
-        const badge = document.createElement('div');
-        badge.textContent = key;
-        badge.style.cssText = 'padding:6px 10px;border-radius:10px;background:#ead7c8;font-size:12px;font-weight:600;';
-        img.replaceWith(badge);
-      };
-      return img;
-    }
-
-    function attachFreeDrag(el, { onMove, onDrop, onCancel }) {
-      let active = false, pointerId = null, offsetX = 0, offsetY = 0, width = 0, height = 0;
-
-      const cleanupListeners = () => {
-        window.removeEventListener('pointermove', onWindowMove);
-        window.removeEventListener('pointerup', finish);
-        window.removeEventListener('pointercancel', finish);
+      const ASSET_MAP = {
+        key: './key.png', lock: './lock.png', pencil: './pencil.png', paper: './notebook.png',
+        cup: './cup.png', saucer: './saucer.png', sock: './sock.png', hat: './hat.png',
+        scarf: './scarf.png', spoon: './spoon.png', bowl: './bowl.png',
+        house_split: './house_split.png', ball_split: './ball_split.png',
+        apple_split: './apple_split.png', cup_split: './cup_split.png',
+        boat: './boat.png', boat_shadow: './boat_shadow.png',
+        tree: './tree.png', tree_shadow: './tree_shadow.png',
+        umbrella: './umbrella.png', umbrella_shadow: './umbrella_shadow.png',
+        basket: './basket.png', apple: './apple.png', pear: './pear.png', orange: './orange.png',
+        banana: './banana.png', cabbage: './cabbage.png', cucumber: './cucumber.png', tomato: './tomato.png',
+        pyramid: './pyramid.png', bucket: './bucket.png', cloud: './cloud.png'
       };
 
-      const resetVisual = () => {
-        el.classList.remove('floating-drag');
-        el.style.left = ''; el.style.top = ''; el.style.width = ''; el.style.height = '';
-        el.style.transform = '';
-      };
-
-      const onWindowMove = e => {
-        if (!active || e.pointerId !== pointerId) return;
-        e.preventDefault();
-        const left = e.clientX - offsetX, top = e.clientY - offsetY;
-        el.style.left = `${left}px`; el.style.top = `${top}px`;
-        if (onMove) onMove({ left, top, right: left + width, bottom: top + height });
-      };
-
-      const finish = e => {
-        if (!active || e.pointerId !== pointerId) return;
-        active = false;
-        cleanupListeners();
-        try { if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId); } catch (_) {}
-        const rect = el.getBoundingClientRect();
-        resetVisual();
-        pointerId = null;
-        if (e.type === 'pointercancel') { if (onCancel) onCancel(); return; }
-        if (onDrop) onDrop(rect);
-      };
-
-      el.addEventListener('pointerdown', e => {
-        if (el.dataset.done === '1' || active) return;
-        e.preventDefault();
-        const base = el.parentElement ? el.parentElement.getBoundingClientRect() : el.getBoundingClientRect();
-        const r = el.getBoundingClientRect();
-        width = Math.min(112, Math.max(56, r.width || base.width || 96));
-        height = Math.min(112, Math.max(56, r.height || base.height || 96));
-        offsetX = width / 2; offsetY = height / 2;
-        active = true;
-        pointerId = e.pointerId;
-        try { el.setPointerCapture(pointerId); } catch (_) {}
-        el.classList.add('floating-drag');
-        el.style.width = `${width}px`; el.style.height = `${height}px`;
-        el.style.left = `${e.clientX - offsetX}px`; el.style.top = `${e.clientY - offsetY}px`;
-        window.addEventListener('pointermove', onWindowMove, { passive: false });
-        window.addEventListener('pointerup', finish);
-        window.addEventListener('pointercancel', finish);
-        if (onMove) onMove({ left: e.clientX - offsetX, top: e.clientY - offsetY, right: e.clientX - offsetX + width, bottom: e.clientY - offsetY + height });
-      });
-
-      return () => {
-        active = false;
-        pointerId = null;
-        cleanupListeners();
-        resetVisual();
-      };
-    }
-
-    function setGame(game) {
-      if (viewCleanup) { viewCleanup(); viewCleanup = null; }
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.game === game));
-      if (game === 'connect') renderConnect();
-      if (game === 'halves') renderHalvesLine();
-      if (game === 'shadows') renderShadows();
-      if (game === 'sort') renderSort();
-      if (game === 'size') renderSize();
-      if (game === 'finger') renderFinger();
-      if (game === 'chalk') renderChalk();
-      if (game === 'sand') renderSand();
-    }
-    document.getElementById('mainNav').addEventListener('click', e => {
-      const btn = e.target.closest('.nav-btn'); if (btn) setGame(btn.dataset.game);
-    });
-
-    /* 1. Соединения */
-    function renderConnect() {
-      const leftPairs = CONNECT_PAIRS.slice(0, 4);
-      const rightOrder = [...leftPairs].sort(() => Math.random() - 0.5);
-      panel.innerHTML = `
-        <div class="panel-head"><h2>Соединения</h2><button class="chip-btn" id="resetConnect">Перемешать</button></div>
-        <div class="connect-board" id="connectBoard">
-          <svg class="connect-svg" id="connectSvg"></svg>
-          <div class="connect-col" id="leftCol"></div>
-          <div class="connect-col" id="rightCol"></div>
-        </div>`;
-      const board = document.getElementById('connectBoard'), leftCol = document.getElementById('leftCol');
-      const rightCol = document.getElementById('rightCol'), svg = document.getElementById('connectSvg');
-      let selectedLeft = null, dragLine = null; const matched = new Set();
-
-      function lineEl(x1, y1, x2, y2, color, dash = '') {
-        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
-        l.setAttribute('stroke', color); l.setAttribute('stroke-width', '5'); l.setAttribute('stroke-linecap', 'round');
-        if (dash) l.setAttribute('stroke-dasharray', dash); return l;
-      }
-      function drawLines() {
-        const br = board.getBoundingClientRect(); svg.innerHTML = '';
-        matched.forEach(id => {
-          const a = leftCol.querySelector(`[data-pair="${id}"]`), b = rightCol.querySelector(`[data-pair="${id}"]`);
-          if (!a || !b) return;
-          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-          svg.appendChild(lineEl(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
-        });
-        if (dragLine) svg.appendChild(lineEl(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
-      }
-      function tryMatch(pairId, rightCard) {
-        if (!selectedLeft || matched.has(pairId)) return;
-        if (selectedLeft.idx === pairId) {
-          matched.add(pairId); selectedLeft.el.classList.remove('selected');
-          selectedLeft.el.classList.add('matched'); rightCard.classList.add('matched');
-          pulseCelebrate(selectedLeft.el); pulseCelebrate(rightCard);
-          selectedLeft = null; dragLine = null; drawLines();
-        } else { pulseNudge(rightCard); }
-      }
-      leftPairs.forEach(([lKey], idx) => {
-        const pairId = String(idx), card = document.createElement('div');
-        card.className = 'connect-card'; card.dataset.pair = pairId; card.appendChild(createSprite(lKey));
-        card.addEventListener('pointerdown', e => {
-          if (matched.has(pairId)) return;
-          leftCol.querySelectorAll('.connect-card').forEach(c => c.classList.remove('selected'));
-          card.classList.add('selected'); selectedLeft = { idx: pairId, el: card };
-          card.setPointerCapture(e.pointerId);
-          const br = board.getBoundingClientRect(), r = card.getBoundingClientRect();
-          dragLine = { x1: r.right - br.left, y1: r.top + r.height / 2 - br.top, x2: e.clientX - br.left, y2: e.clientY - br.top };
-          drawLines();
-        });
-        card.addEventListener('pointermove', e => {
-          if (!dragLine || !selectedLeft || selectedLeft.idx !== pairId) return;
-          const br = board.getBoundingClientRect();
-          dragLine.x2 = e.clientX - br.left; dragLine.y2 = e.clientY - br.top;
-          rightCol.querySelectorAll('.connect-card').forEach(rc => {
-            const rr = rc.getBoundingClientRect();
-            rc.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
-          });
-          drawLines();
-        });
-        const endDrag = e => {
-          if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId);
-          let hit = null;
-          rightCol.querySelectorAll('.connect-card').forEach(rc => {
-            rc.classList.remove('hover-target'); const rr = rc.getBoundingClientRect();
-            if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rc;
-          });
-          dragLine = null; if (hit) tryMatch(hit.dataset.pair, hit); else drawLines();
-        };
-        card.addEventListener('pointerup', endDrag); card.addEventListener('pointercancel', endDrag);
-        leftCol.appendChild(card);
-      });
-      rightOrder.forEach(([lKey, rKey]) => {
-        const realIdx = String(leftPairs.findIndex(p => p[0] === lKey && p[1] === rKey));
-        const card = document.createElement('div'); card.className = 'connect-card'; card.dataset.pair = realIdx;
-        card.appendChild(createSprite(rKey)); card.addEventListener('click', () => tryMatch(realIdx, card));
-        rightCol.appendChild(card);
-      });
-      const ro = new ResizeObserver(drawLines); ro.observe(board);
-      document.getElementById('resetConnect').onclick = renderConnect;
-      viewCleanup = () => ro.disconnect();
-    }
-
-    /* 2. Половинки */
-    function renderHalvesLine() {
-      const items = HALVES_ITEMS.slice(0, 3), rightOrder = [...items].sort(() => Math.random() - 0.5);
-      panel.innerHTML = `<div class="panel-head"><h2>Половинки</h2><button class="chip-btn" id="resetHalves">Заново</button></div><div class="halves-line-board" id="halvesBoard"><svg class="connect-svg" id="halvesSvg"></svg></div>`;
-      const board = document.getElementById('halvesBoard'), svg = document.getElementById('halvesSvg');
-      const solved = new Set(); let activeLeft = null, dragLine = null;
-
-      function makeCrop(key, side) { const c = document.createElement('div'); c.className = `half-crop ${side}`; c.appendChild(createSprite(key)); return c; }
-      function lineEl(x1, y1, x2, y2, color, dash = '') {
-        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
-        l.setAttribute('stroke', color); l.setAttribute('stroke-width', '5'); l.setAttribute('stroke-linecap', 'round');
-        if (dash) l.setAttribute('stroke-dasharray', dash); return l;
-      }
-      function drawLines() {
-        const br = board.getBoundingClientRect(); svg.innerHTML = '';
-        solved.forEach(key => {
-          const a = board.querySelector(`[data-side="left"][data-key="${key}"]`), b = board.querySelector(`[data-side="right"][data-key="${key}"]`);
-          if (!a || !b) return;
-          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-          svg.appendChild(lineEl(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
-        });
-        if (dragLine) svg.appendChild(lineEl(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
-      }
-      for (let i = 0; i < items.length; i++) {
-        const lKey = items[i], rKey = rightOrder[i];
-        const leftSlot = document.createElement('div'); leftSlot.className = 'half-slot'; leftSlot.dataset.side = 'left'; leftSlot.dataset.key = lKey; leftSlot.appendChild(makeCrop(lKey, 'left'));
-        const rightSlot = document.createElement('div'); rightSlot.className = 'half-slot'; rightSlot.dataset.side = 'right'; rightSlot.dataset.key = rKey; rightSlot.appendChild(makeCrop(rKey, 'right'));
-
-        leftSlot.addEventListener('pointerdown', e => {
-          if (solved.has(lKey)) return;
-          board.querySelectorAll('.half-slot.active').forEach(s => s.classList.remove('active'));
-          leftSlot.classList.add('active'); activeLeft = { key: lKey, el: leftSlot }; leftSlot.setPointerCapture(e.pointerId);
-          const br = board.getBoundingClientRect(), r = leftSlot.getBoundingClientRect();
-          dragLine = { x1: r.right - br.left, y1: r.top + r.height / 2 - br.top, x2: e.clientX - br.left, y2: e.clientY - br.top };
-          drawLines();
-        });
-        leftSlot.addEventListener('pointermove', e => {
-          if (!dragLine || !activeLeft || activeLeft.key !== lKey) return;
-          const br = board.getBoundingClientRect(); dragLine.x2 = e.clientX - br.left; dragLine.y2 = e.clientY - br.top;
-          board.querySelectorAll('.half-slot[data-side="right"]').forEach(rs => {
-            const rr = rs.getBoundingClientRect();
-            rs.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
-          });
-          drawLines();
-        });
-        const endDrag = e => {
-          if (leftSlot.hasPointerCapture(e.pointerId)) leftSlot.releasePointerCapture(e.pointerId);
-          let hit = null;
-          board.querySelectorAll('.half-slot[data-side="right"]').forEach(rs => {
-            rs.classList.remove('hover-target'); const rr = rs.getBoundingClientRect();
-            if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rs;
-          });
-          dragLine = null;
-          if (hit && hit.dataset.key === lKey) {
-            solved.add(lKey); leftSlot.classList.remove('active'); leftSlot.classList.add('solved'); hit.classList.add('solved');
-            pulseCelebrate(leftSlot); pulseCelebrate(hit);
-          } else if (hit) { pulseNudge(hit); }
-          activeLeft = null; drawLines();
-        };
-        leftSlot.addEventListener('pointerup', endDrag); leftSlot.addEventListener('pointercancel', endDrag);
-        board.append(leftSlot, rightSlot);
-      }
-      const ro = new ResizeObserver(drawLines); ro.observe(board);
-      document.getElementById('resetHalves').onclick = renderHalvesLine;
-      viewCleanup = () => ro.disconnect();
-    }
-
-    /* 3. Тени */
-    function renderShadows() {
-      const items = [...SHADOW_ITEMS].sort(() => Math.random() - 0.5);
-      panel.innerHTML = `<div class="panel-head"><h2>Тени</h2><button class="chip-btn" id="resetShadows">Заново</button></div><div class="shadows-wrap"><div class="shadows-row" id="shadowDrags"></div><div class="shadows-row" id="shadowTargets"></div></div>`;
-      const dragsRow = document.getElementById('shadowDrags'), targetsRow = document.getElementById('shadowTargets');
-
-      items.forEach(item => {
-        const target = document.createElement('div'); target.className = 'shadow-target'; target.dataset.id = item.id;
-        target.appendChild(createSprite(item.shadow, 'silhouette')); targetsRow.appendChild(target);
-
-        const slot = document.createElement('div'); slot.className = 'shadow-drag-slot';
-        const drag = document.createElement('div'); drag.className = 'draggable-item';
-        drag.style.cssText = 'display:flex;align-items:center;justify-content:center;';
-        const dragImg = createSprite(item.img); dragImg.style.cssText = 'width:100%;height:100%;';
-        drag.appendChild(dragImg);
-        attachFreeDrag(drag, {
-          onMove(rect) {
-            targetsRow.querySelectorAll('.shadow-target').forEach(t => {
-              t.classList.toggle('over', !t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect()));
-            });
-          },
-          onDrop(rect) {
-            let hit = null, wrong = null;
-            targetsRow.querySelectorAll('.shadow-target').forEach(t => {
-              t.classList.remove('over');
-              if (!t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect())) {
-                if (t.dataset.id === item.id) hit = t; else wrong = t;
-              }
-            });
-            if (hit) {
-              drag.dataset.done = '1'; drag.remove();
-              hit.classList.add('done'); hit.innerHTML = ''; hit.appendChild(createSprite(item.img));
-              pulseCelebrate(hit);
-            } else if (wrong) { pulseNudge(wrong); }
-          }
-        });
-        slot.appendChild(drag); dragsRow.appendChild(slot);
-      });
-      const prevCleanup = viewCleanup;
-      viewCleanup = () => {
-        dragsRow.querySelectorAll('.draggable-item').forEach(d => {
-          d.classList.remove('floating-drag');
-          d.style.left = ''; d.style.top = ''; d.style.width = ''; d.style.height = ''; d.style.transform = '';
-        });
-        if (prevCleanup) prevCleanup();
-      };
-      document.getElementById('resetShadows').onclick = renderShadows;
-    }
-
-    /* 4. Корзины — по 3 штуки каждого вида вперемешку, бесконечный цикл */
-    function renderSort() {
-      const pair = SORT_QUEUE[sortQueueIdx % SORT_QUEUE.length];
-      const countPerKind = 3;
-      const deck = [...pair, ...pair, ...pair].sort(() => Math.random() - 0.5);
-      const totalNeeded = pair.length * countPerKind;
-      panel.innerHTML = `<div class="panel-head"><h2>Корзины</h2></div><div class="sort-stage"><div class="sort-pool" id="sortPool"></div><div class="sort-baskets" id="sortBaskets"></div></div>`;
-      const pool = document.getElementById('sortPool'), baskets = document.getElementById('sortBaskets');
-      const basketCounts = Object.fromEntries(pair.map(k => [k, 0]));
-      const cleanups = [];
-      let done = 0, advancing = false;
-
-      const pileOffsets = [
-        { x: -46, y: 12, rot: -16 },
-        { x: 34,  y: 12, rot: 15 },
-        { x: -6,  y: 26, rot: -4 }
+      const CONNECT_ROUNDS = [
+        [['key', 'lock'], ['pencil', 'paper'], ['cup', 'saucer']],
+        [['sock', 'sock'], ['hat', 'scarf'], ['spoon', 'bowl']],
+        [['key', 'lock'], ['hat', 'scarf'], ['cup', 'saucer']]
       ];
 
-      deck.forEach(key => {
-        const slot = document.createElement('div'); slot.className = 'sort-slot';
-        const item = document.createElement('div'); item.className = 'sort-item';
-        item.style.cssText = 'display:flex;align-items:center;justify-content:center;';
-        const itemImg = createSprite(key); itemImg.style.cssText = 'width:100%;height:100%;';
-        item.appendChild(itemImg);
+      const HALVES_ROUNDS = [
+        ['house_split', 'ball_split', 'apple_split'],
+        ['cup_split', 'house_split', 'ball_split'],
+        ['apple_split', 'cup_split', 'house_split']
+      ];
 
-        const stopDrag = attachFreeDrag(item, {
-          onMove(rect) {
-            baskets.querySelectorAll('.basket-wrap').forEach(b => {
-              b.classList.toggle('over', b.dataset.accept === key && rectsOverlap(rect, b.getBoundingClientRect()));
-            });
-          },
-          onDrop(rect) {
-            let hit = null, wrong = null;
-            baskets.querySelectorAll('.basket-wrap').forEach(b => {
-              b.classList.remove('over');
-              if (rectsOverlap(rect, b.getBoundingClientRect())) {
-                if (b.dataset.accept === key) hit = b; else wrong = b;
-              }
-            });
-            if (hit) {
-              item.dataset.done = '1'; item.remove();
-              const idx = basketCounts[key] || 0;
-              basketCounts[key] = idx + 1;
-              const settled = createSprite(key);
-              const off = pileOffsets[idx % pileOffsets.length];
-              settled.style.transform = `translate(calc(-50% + ${off.x}px), ${-off.y}px) rotate(${off.rot}deg)`;
-              settled.style.zIndex = String(10 + idx);
-              hit.querySelector('.basket-contents').appendChild(settled);
-              if (basketCounts[key] >= countPerKind) hit.classList.add('done');
-              pulseCelebrate(hit);
-              done++;
-              if (done >= totalNeeded && !advancing) {
-                advancing = true;
-                sortQueueIdx = (sortQueueIdx + 1) % SORT_QUEUE.length;
-                saveState({ sortQueueIdx });
-                const timer = setTimeout(() => {
-                  if (document.getElementById('sortPool') === pool) renderSort();
-                }, 720);
-                cleanups.push(() => clearTimeout(timer));
-              }
-            } else if (wrong) { pulseNudge(wrong); }
-          }
-        });
-        cleanups.push(stopDrag);
-        slot.appendChild(item); pool.appendChild(slot);
-      });
+      const SHADOW_ITEMS = [
+        { id: 'boat', img: 'boat', shadow: 'boat_shadow' },
+        { id: 'tree', img: 'tree', shadow: 'tree_shadow' },
+        { id: 'umbrella', img: 'umbrella', shadow: 'umbrella_shadow' }
+      ];
 
-      pair.forEach(key => {
-        const wrap = document.createElement('div'); wrap.className = 'basket-wrap'; wrap.dataset.accept = key;
-        const box = document.createElement('div'); box.className = 'basket-box';
-        const contents = document.createElement('div'); contents.className = 'basket-contents';
-        const basketImg = createSprite('basket', 'basket-img');
-        const badge = document.createElement('div'); badge.className = 'basket-badge';
-        badge.appendChild(createSprite(key));
-        box.append(contents, basketImg, badge); wrap.append(box); baskets.appendChild(wrap);
-      });
+      const SORT_QUEUE = [
+        ['banana', 'orange'],
+        ['apple', 'pear'],
+        ['cucumber', 'tomato'],
+        ['cabbage', 'apple']
+      ];
 
-      const prevCleanup = viewCleanup;
-      viewCleanup = () => {
-        cleanups.forEach(fn => { try { fn(); } catch (_) {} });
-        if (prevCleanup) prevCleanup();
-      };
-    }
+      const SIZE_SETS = [
+        { id: 'bucket', scales: [138, 106, 78] },
+        { id: 'cloud', scales: [138, 104, 76] },
+        { id: 'pyramid', scales: [146, 112, 82] }
+      ];
 
-    /* 5. Большой — маленький */
-    function renderSize() {
-      const set = SIZE_SETS[sizeSetIdx % SIZE_SETS.length];
-      const sorted = [...set.scales].sort((a, b) => b - a);
-      const shuffled = [...set.scales].sort(() => Math.random() - 0.5);
-      panel.innerHTML = `<div class="panel-head"><h2>Большой — маленький</h2><button class="chip-btn" id="nextSizeBtn">Другой набор</button></div><div class="size-layout"><div class="size-pool" id="sizePool"></div><div class="size-shelf-board" id="sizeShelves"></div></div>`;
-      const pool = document.getElementById('sizePool'), shelves = document.getElementById('sizeShelves');
-      let placed = 0;
+      const GAMES_META = [
+        { id: 'connect', title: 'Соединения' },
+        { id: 'halves',  title: 'Половинки' },
+        { id: 'shadows', title: 'Тени' },
+        { id: 'sort',    title: 'Корзины' },
+        { id: 'size',    title: 'Большой — маленький' },
+        { id: 'finger',  title: 'Пальчики' },
+        { id: 'chalk',   title: 'Доска' },
+        { id: 'sand',    title: 'Песочница' },
+        { id: 'wood',    title: 'Кубики' },
+        { id: 'rain',    title: 'Тихий дождь' }
+      ];
 
-      shuffled.forEach(px => {
-        const piece = document.createElement('div'); piece.className = 'size-piece';
-        const img = createSprite(set.id);
-        const ratio = px >= 130 ? '92%' : px >= 100 ? '72%' : '54%'; img.style.width = ratio; img.style.maxWidth = '100%'; img.style.maxHeight = '140px'; img.style.height = 'auto';
-        piece.appendChild(img);
-
-        attachFreeDrag(piece, {
-          onMove(rect) {
-            shelves.querySelectorAll('.size-shelf-section').forEach(sh => {
-              sh.classList.toggle('over', !sh.classList.contains('done') && rectsOverlap(rect, sh.getBoundingClientRect()));
-            });
-          },
-          onDrop(rect) {
-            let hit = null, wrong = null;
-            shelves.querySelectorAll('.size-shelf-section').forEach(sh => {
-              sh.classList.remove('over');
-              if (!sh.classList.contains('done') && rectsOverlap(rect, sh.getBoundingClientRect())) {
-                if (Number(sh.dataset.size) === px) hit = sh; else wrong = sh;
-              }
-            });
-            if (hit) {
-              piece.dataset.done = '1'; piece.classList.add('used');
-              const placedImg = createSprite(set.id);
-              const ratio = px >= 130 ? '92%' : px >= 100 ? '72%' : '54%'; placedImg.style.width = ratio; placedImg.style.maxWidth = '100%'; placedImg.style.maxHeight = '140px'; placedImg.style.height = 'auto';
-              hit.appendChild(placedImg); hit.classList.add('done'); pulseCelebrate(hit);
-              placed++;
-              if (placed === sorted.length) saveState({ sizeSetIdx: (sizeSetIdx + 1) % SIZE_SETS.length });
-            } else if (wrong) { pulseNudge(wrong); }
-          }
-        });
-        pool.appendChild(piece);
-      });
-
-      sorted.forEach(px => {
-        const sec = document.createElement('div'); sec.className = 'size-shelf-section'; sec.dataset.size = String(px);
-        shelves.appendChild(sec);
-      });
-      document.getElementById('nextSizeBtn').onclick = () => { sizeSetIdx++; renderSize(); };
-    }
-
-    /* 6. Пальчики */
-    function renderFinger() {
-      panel.innerHTML = `<div class="panel-head"><h2>Пальчики</h2><button class="chip-btn" id="nextFingerBtn">Другая линия</button></div><div class="finger-wrap" id="fingerWrap"><canvas id="fingerCanvas"></canvas><div class="finger-knob" id="fingerKnob"></div></div>`;
-      const wrap = document.getElementById('fingerWrap'), canvas = document.getElementById('fingerCanvas');
-      const knob = document.getElementById('fingerKnob'), ctx = canvas.getContext('2d');
-      let pts = [], progress = 0, dragging = false, celebrated = false;
-
-      function buildTrack() {
-        const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const w = r.width, h = r.height; pts = [];
-        for (let i = 0; i <= 120; i++) {
-          const t = i / 120, x = w * (0.1 + 0.8 * t);
-          const y = fingerIdx % 2 === 0 ? h * (0.52 + 0.22 * Math.sin(t * Math.PI * 2.5)) : h * (0.72 - 0.44 * Math.abs(Math.sin(t * Math.PI * 2)));
-          pts.push({ x, y });
-        }
-        drawTrack();
-      }
-      function drawTrack() {
-        const r = canvas.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#d8cbb8'; ctx.lineWidth = 22;
-        ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
-        const maxIdx = Math.floor(progress * (pts.length - 1));
-        ctx.strokeStyle = '#6f8f72'; ctx.lineWidth = 22; ctx.beginPath();
-        for (let i = 0; i <= maxIdx; i++) { const p = pts[i]; i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
-        ctx.stroke();
-        const cur = pts[maxIdx] || { x: 40, y: 160 };
-        knob.style.left = `${cur.x}px`; knob.style.top = `${cur.y}px`;
-      }
-      buildTrack(); const ro = new ResizeObserver(buildTrack); ro.observe(canvas);
-      knob.addEventListener('pointerdown', e => { dragging = true; knob.classList.add('active'); knob.setPointerCapture(e.pointerId); });
-      knob.addEventListener('pointermove', e => {
-        if (!dragging || !pts.length) return;
-        const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-        let bestIdx = Math.floor(progress * (pts.length - 1)), bestDist = Infinity;
-        for (let i = bestIdx; i < Math.min(pts.length, bestIdx + 24); i++) {
-          const d = Math.hypot(pts[i].x - x, pts[i].y - y); if (d < bestDist) { bestDist = d; bestIdx = i; }
-        }
-        progress = bestIdx / (pts.length - 1); drawTrack();
-        if (progress >= 0.98 && !celebrated) { celebrated = true; pulseCelebrate(wrap); }
-      });
-      const stopKnob = e => { if (!dragging) return; dragging = false; knob.classList.remove('active'); if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId); };
-      knob.addEventListener('pointerup', stopKnob); knob.addEventListener('pointercancel', stopKnob);
-      document.getElementById('nextFingerBtn').onclick = () => { fingerIdx++; renderFinger(); };
-      viewCleanup = () => ro.disconnect();
-    }
-
-    /* 7. Меловая доска с фактурой и «губкой» */
-    function renderChalk() {
-      panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Меловая доска</h2>
-          <div class="sub-controls">
-            <button class="chalk-swatch active" data-color="#f4efe6" style="background:#f4efe6"></button>
-            <button class="chalk-swatch" data-color="#f0c97d" style="background:#f0c97d"></button>
-            <button class="chalk-swatch" data-color="#a8c6b8" style="background:#a8c6b8"></button>
-            <button class="chip-btn" id="spongeBtn">Губка</button>
-            <button class="chip-btn" id="chalkClear">Стереть</button>
-            <button class="chip-btn" id="chalkFull">На весь экран</button>
-          </div>
-        </div>
-        <div class="chalk-stage" id="chalkStage"><canvas class="draw-canvas" id="chalkCanvas"></canvas></div>`;
-      const stage = document.getElementById('chalkStage'), canvas = document.getElementById('chalkCanvas'), ctx = canvas.getContext('2d');
-      const spongeBtn = document.getElementById('spongeBtn');
-      let color = '#f4efe6', sponge = false, drawing = false, last = null;
-
-      function resize() {
-        const r = canvas.getBoundingClientRect(), prev = document.createElement('canvas');
-        prev.width = canvas.width; prev.height = canvas.height; prev.getContext('2d').drawImage(canvas, 0, 0);
-        const dpr = window.devicePixelRatio || 1; canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        if (prev.width > 1) ctx.drawImage(prev, 0, 0, r.width, r.height);
-      }
-      resize(); const ro = new ResizeObserver(resize); ro.observe(canvas); document.addEventListener('fullscreenchange', resize);
-
-      panel.querySelectorAll('.chalk-swatch').forEach(b => b.addEventListener('click', () => {
-        sponge = false; spongeBtn.classList.remove('active');
-        panel.querySelectorAll('.chalk-swatch').forEach(x => x.classList.remove('active'));
-        b.classList.add('active'); color = b.dataset.color;
-      }));
-      spongeBtn.addEventListener('click', () => {
-        sponge = !sponge; spongeBtn.classList.toggle('active', sponge);
-      });
-      document.getElementById('chalkClear').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
-      document.getElementById('chalkFull').onclick = () => {
-        if (!document.fullscreenElement && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
-        else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      /* ========================
+         Хранилище (с проверкой доступности)
+         ======================== */
+      let storageAvailable = true;
+      const defaultState = {
+        v: SCHEMA_VERSION,
+        muted: false,
+        rainVol: 0.35,
+        autoSort: false,
+        showHints: true,
+        hiddenGames: [],
+        connectIdx: 0,
+        halvesIdx: 0,
+        sortQueueIdx: 0,
+        sizeSetIdx: 0,
+        fingerIdx: 0
       };
 
-      const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      canvas.addEventListener('pointerdown', e => { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); });
-      canvas.addEventListener('pointermove', e => {
-        if (!drawing || !last) return;
-        const p = pos(e);
-        if (sponge) {
-          ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 0.35;
-          ctx.strokeStyle = '#000'; ctx.lineWidth = 34;
-          ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.restore();
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaultState };
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.v === SCHEMA_VERSION) {
+            return { ...defaultState, ...parsed };
+          }
+          return { ...defaultState };
+        } catch (_) {
+          storageAvailable = false;
+          return { ...defaultState };
+        }
+      }
+
+      let state = loadState();
+      function saveState(patch) {
+        state = { ...state, ...patch, v: SCHEMA_VERSION };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          storageAvailable = false;
+        }
+      }
+
+      /* ========================
+         Предзагрузка ассетов
+         ======================== */
+      const assetStatus = {};
+      function preloadAssets() {
+        Object.entries(ASSET_MAP).forEach(([key, url]) => {
+          const img = new Image();
+          img.onload = () => { assetStatus[key] = 'ok'; };
+          img.onerror = () => { assetStatus[key] = 'err'; };
+          img.src = url;
+        });
+      }
+      preloadAssets();
+
+      /* ========================
+         Единый AudioContext (успех, «тык-тык», дождь)
+         ======================== */
+      const AudioEngine = (() => {
+        let ctx = null;
+        let rainNode = null;
+        let rainGain = null;
+        let rainFilter = null;
+        let lfoOsc = null;
+        let rainActive = false;
+
+        function ensureCtx() {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!ctx) ctx = new Ctx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playChime() {
+          if (state.muted) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.14);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.setTargetAtTime(0.04, now, 0.02);
+          gain.gain.setTargetAtTime(0.0001, now + 0.18, 0.08);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+
+        function playWoodClick(soft = false) {
+          if (state.muted) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(soft ? 190 : 260, now);
+          osc.frequency.exponentialRampToValueAtTime(soft ? 110 : 140, now + 0.045);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.setTargetAtTime(soft ? 0.05 : 0.08, now, 0.004);
+          gain.gain.setTargetAtTime(0.0001, now + 0.025, 0.02);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        function startRain() {
+          const c = ensureCtx();
+          if (!c || rainActive) return;
+          const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+          rainNode = c.createBufferSource();
+          rainNode.buffer = buf;
+          rainNode.loop = true;
+
+          rainFilter = c.createBiquadFilter();
+          rainFilter.type = 'lowpass';
+          rainFilter.frequency.value = 780;
+
+          lfoOsc = c.createOscillator();
+          const lfoGain = c.createGain();
+          lfoOsc.frequency.value = 0.08;
+          lfoGain.gain.value = 140;
+          lfoOsc.connect(lfoGain);
+          lfoGain.connect(rainFilter.frequency);
+          lfoOsc.start();
+
+          rainGain = c.createGain();
+          rainGain.gain.setValueAtTime(0.0001, c.currentTime);
+          rainGain.gain.setTargetAtTime(Math.max(0.0001, state.rainVol * 0.16), c.currentTime, 0.25);
+
+          rainNode.connect(rainFilter);
+          rainFilter.connect(rainGain);
+          rainGain.connect(c.destination);
+          rainNode.start();
+          rainActive = true;
+        }
+
+        function stopRain() {
+          if (!rainActive || !ctx) return;
+          const now = ctx.currentTime;
+          if (rainGain) rainGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          const n = rainNode, l = lfoOsc;
+          rainNode = null; lfoOsc = null; rainActive = false;
+          setTimeout(() => {
+            try { n && n.stop(); } catch (_) {}
+            try { l && l.stop(); } catch (_) {}
+          }, 320);
+        }
+
+        function setRainVolume(vol) {
+          if (rainActive && rainGain && ctx) {
+            rainGain.gain.setTargetAtTime(Math.max(0.0001, vol * 0.16), ctx.currentTime, 0.1);
+          }
+        }
+
+        return {
+          playChime,
+          playWoodClick,
+          startRain,
+          stopRain,
+          setRainVolume,
+          isRainOn: () => rainActive
+        };
+      })();
+
+      /* Пауза при сворачивании вкладки */
+      let onPauseCallbacks = [];
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (AudioEngine.isRainOn()) AudioEngine.stopRain();
+          onPauseCallbacks.forEach(fn => { try { fn(true); } catch (_) {} });
         } else {
-          ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.globalAlpha = 0.85;
-          ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-          /* Мягкая меловая крошка */
-          ctx.fillStyle = color; ctx.globalAlpha = 0.35;
-          for (let i = 0; i < 4; i++) {
-            ctx.fillRect(p.x + (Math.random() - 0.5) * 14, p.y + (Math.random() - 0.5) * 14, 2, 2);
-          }
+          onPauseCallbacks.forEach(fn => { try { fn(false); } catch (_) {} });
         }
-        last = p;
       });
-      const stop = e => { drawing = false; last = null; if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); };
-      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
-      viewCleanup = () => { ro.disconnect(); document.removeEventListener('fullscreenchange', resize); };
-    }
 
-    /* 8. Песочница с граблями */
-    function renderSand() {
-      panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Песочница</h2>
-          <div class="sub-controls">
-            <button class="chip-btn active" id="sandFingerBtn">Палец</button>
-            <button class="chip-btn" id="sandRakeBtn">Грабли</button>
-            <button class="chip-btn" id="sandSmooth">Разровнять</button>
-          </div>
-        </div>
-        <div class="sand-stage"><canvas class="draw-canvas" id="sandCanvas"></canvas></div>`;
-      const canvas = document.getElementById('sandCanvas'), ctx = canvas.getContext('2d');
-      const fingerBtn = document.getElementById('sandFingerBtn'), rakeBtn = document.getElementById('sandRakeBtn');
-      let rake = false, drawing = false, last = null;
+      /* ========================
+         Общие хелперы UI
+         ======================== */
+      const appRoot = document.getElementById('appRoot');
+      let currentView = 'home';
+      let viewCleanup = null;
+      let activeDragCancels = new Set();
 
-      function paintBase(keep) {
-        const r = canvas.getBoundingClientRect(), prev = document.createElement('canvas');
-        prev.width = canvas.width; prev.height = canvas.height; prev.getContext('2d').drawImage(canvas, 0, 0);
-        const dpr = window.devicePixelRatio || 1; canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const grad = ctx.createLinearGradient(0, 0, 0, r.height); grad.addColorStop(0, '#edd9b9'); grad.addColorStop(1, '#dfc296');
-        ctx.fillStyle = grad; ctx.fillRect(0, 0, r.width, r.height);
-        for (let i = 0; i < 850; i++) { ctx.fillStyle = i % 2 ? 'rgba(130,96,56,0.12)' : 'rgba(255,248,233,0.16)'; ctx.fillRect(Math.random() * r.width, Math.random() * r.height, 2, 2); }
-        if (keep && prev.width > 1) ctx.drawImage(prev, 0, 0, r.width, r.height);
+      function cancelAllDrags() {
+        activeDragCancels.forEach(fn => { try { fn(); } catch (_) {} });
+        activeDragCancels.clear();
       }
-      paintBase(false); const ro = new ResizeObserver(() => paintBase(true)); ro.observe(canvas);
 
-      fingerBtn.onclick = () => { rake = false; fingerBtn.classList.add('active'); rakeBtn.classList.remove('active'); };
-      rakeBtn.onclick = () => { rake = true; rakeBtn.classList.add('active'); fingerBtn.classList.remove('active'); };
-      document.getElementById('sandSmooth').onclick = () => paintBase(false);
+      function rectsOverlap(a, b, pad = 12) {
+        return !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
+      }
 
-      const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      canvas.addEventListener('pointerdown', e => { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); });
-      canvas.addEventListener('pointermove', e => {
-        if (!drawing || !last) return; const p = pos(e);
-        const offsets = rake ? [-22, -11, 0, 11, 22] : [0];
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        offsets.forEach(off => {
-          ctx.strokeStyle = 'rgba(128,92,52,0.34)'; ctx.lineWidth = rake ? 9 : 24;
-          ctx.beginPath(); ctx.moveTo(last.x, last.y + off + 3); ctx.lineTo(p.x, p.y + off + 3); ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,245,224,0.42)'; ctx.lineWidth = rake ? 4 : 10;
-          ctx.beginPath(); ctx.moveTo(last.x, last.y + off - 3); ctx.lineTo(p.x, p.y + off - 3); ctx.stroke();
+      function createSprite(key, className = '') {
+        const img = document.createElement('img');
+        img.className = `sprite ${className}`.trim();
+        img.alt = key;
+        img.draggable = false;
+        img.src = ASSET_MAP[key] || '';
+        img.onerror = () => {
+          const badge = document.createElement('div');
+          badge.className = 'sprite-fallback';
+          badge.textContent = key;
+          img.replaceWith(badge);
+        };
+        return img;
+      }
+
+      function createSvgLine(x1, y1, x2, y2, color, dash = '') {
+        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l.setAttribute('x1', x1);
+        l.setAttribute('y1', y1);
+        l.setAttribute('x2', x2);
+        l.setAttribute('y2', y2);
+        l.setAttribute('stroke', color);
+        l.setAttribute('stroke-width', '5');
+        l.setAttribute('stroke-linecap', 'round');
+        if (dash) l.setAttribute('stroke-dasharray', dash);
+        return l;
+      }
+
+      function spawnBurst(x, y) {
+        if (REDUCED_MOTION) return;
+        const burst = document.createElement('div');
+        burst.className = 'star-burst';
+        burst.style.left = `${x}px`;
+        burst.style.top = `${y}px`;
+        burst.innerHTML = '<span></span><span></span><span></span>';
+        document.body.appendChild(burst);
+        setTimeout(() => burst.remove(), 820);
+      }
+
+      function pulseCelebrate(el, withSound = true) {
+        if (!REDUCED_MOTION) {
+          el.classList.remove('celebrate');
+          void el.offsetWidth;
+          el.classList.add('celebrate');
+        }
+        if (withSound) AudioEngine.playChime();
+        const r = el.getBoundingClientRect();
+        spawnBurst(r.left + r.width / 2, r.top + r.height / 2);
+      }
+
+      function softReturn(el) {
+        if (REDUCED_MOTION) return;
+        el.classList.remove('soft-return');
+        void el.offsetWidth;
+        el.classList.add('soft-return');
+      }
+
+      function makeProgressDots(total, done) {
+        const wrap = document.createElement('div');
+        wrap.className = 'progress-dots';
+        wrap.setAttribute('aria-label', `Прогресс: ${done} из ${total}`);
+        for (let i = 0; i < total; i++) {
+          const d = document.createElement('span');
+          d.className = 'progress-dot' + (i < done ? ' done' : '');
+          wrap.appendChild(d);
+        }
+        return wrap;
+      }
+
+      function updateProgressDots(container, total, done) {
+        container.setAttribute('aria-label', `Прогресс: ${done} из ${total}`);
+        const dots = container.querySelectorAll('.progress-dot');
+        dots.forEach((d, i) => d.classList.toggle('done', i < done));
+      }
+
+      /* Удержание кнопки (для входа в кабинет взрослых и «Стереть всё») */
+      function attachHoldButton(btn, ms, onComplete, fillSelector = '.hold-fill') {
+        let timer = null;
+        let fill = btn.querySelector(fillSelector);
+        const start = e => {
+          if (e.button && e.button !== 0) return;
+          e.preventDefault();
+          cancel();
+          if (fill) {
+            fill.style.transition = `transform ${ms}ms linear`;
+            fill.style.transform = 'scaleX(1)';
+          }
+          timer = setTimeout(() => {
+            timer = null;
+            if (fill) {
+              fill.style.transition = 'none';
+              fill.style.transform = 'scaleX(0)';
+            }
+            onComplete();
+          }, ms);
+        };
+        const cancel = () => {
+          if (timer) { clearTimeout(timer); timer = null; }
+          if (fill) {
+            fill.style.transition = 'transform 120ms ease';
+            fill.style.transform = 'scaleX(0)';
+          }
+        };
+        btn.addEventListener('pointerdown', start);
+        btn.addEventListener('pointerup', cancel);
+        btn.addEventListener('pointerleave', cancel);
+        btn.addEventListener('pointercancel', cancel);
+        return cancel;
+      }
+
+      /* Надёжный attachFreeDrag: захват за точку касания, защита от мультитача и blur */
+      function attachFreeDrag(el, { onMove, onDrop, onCancel }) {
+        let active = false;
+        let pointerId = null;
+        let offsetX = 0;
+        let offsetY = 0;
+        let width = 0;
+        let height = 0;
+
+        const cleanupListeners = () => {
+          window.removeEventListener('pointermove', onWindowMove);
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', finish);
+          window.removeEventListener('blur', onBlur);
+        };
+
+        const resetVisual = () => {
+          el.classList.remove('floating-drag');
+          el.style.left = '';
+          el.style.top = '';
+          el.style.width = '';
+          el.style.height = '';
+        };
+
+        const cancel = () => {
+          if (!active) return;
+          active = false;
+          cleanupListeners();
+          activeDragCancels.delete(cancel);
+          try { if (pointerId !== null && el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId); } catch (_) {}
+          pointerId = null;
+          resetVisual();
+          if (onCancel) onCancel();
+        };
+
+        const onBlur = () => cancel();
+
+        const onWindowMove = e => {
+          if (!active || e.pointerId !== pointerId) return;
+          e.preventDefault();
+          const left = e.clientX - offsetX;
+          const top = e.clientY - offsetY;
+          el.style.left = `${left}px`;
+          el.style.top = `${top}px`;
+          if (onMove) onMove({ left, top, right: left + width, bottom: top + height });
+        };
+
+        const finish = e => {
+          if (!active || e.pointerId !== pointerId) return;
+          active = false;
+          cleanupListeners();
+          activeDragCancels.delete(cancel);
+          try { if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId); } catch (_) {}
+          const rect = el.getBoundingClientRect();
+          resetVisual();
+          pointerId = null;
+          if (e.type === 'pointercancel') {
+            if (onCancel) onCancel();
+            return;
+          }
+          if (onDrop) onDrop(rect);
+        };
+
+        el.addEventListener('pointerdown', e => {
+          if (el.dataset.done === '1' || active) return;
+          if (e.isPrimary === false) return;
+          e.preventDefault();
+          const r = el.getBoundingClientRect();
+          width = Math.min(124, Math.max(52, r.width));
+          height = Math.min(124, Math.max(52, r.height));
+          offsetX = Math.max(0, Math.min(width, e.clientX - r.left));
+          offsetY = Math.max(0, Math.min(height, e.clientY - r.top));
+          active = true;
+          pointerId = e.pointerId;
+          activeDragCancels.add(cancel);
+          try { el.setPointerCapture(pointerId); } catch (_) {}
+          el.classList.add('floating-drag');
+          el.style.width = `${width}px`;
+          el.style.height = `${height}px`;
+          el.style.left = `${e.clientX - offsetX}px`;
+          el.style.top = `${e.clientY - offsetY}px`;
+          window.addEventListener('pointermove', onWindowMove, { passive: false });
+          window.addEventListener('pointerup', finish);
+          window.addEventListener('pointercancel', finish);
+          window.addEventListener('blur', onBlur);
+          if (onMove) onMove({ left: e.clientX - offsetX, top: e.clientY - offsetY, right: e.clientX - offsetX + width, bottom: e.clientY - offsetY + height });
         });
-        last = p;
-      });
-      const stop = e => { drawing = false; last = null; if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); };
-      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
-      viewCleanup = () => ro.disconnect();
-    }
 
-    setGame('connect');
+        return cancel;
+      }
+
+      /* ========================
+         SVG-иконки карточек
+         ======================== */
+      function getCardIconSvg(id) {
+        const icons = {
+          connect: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="20" cy="24" r="10" fill="#c77b58"/>
+            <circle cx="20" cy="56" r="10" fill="#6f8f72"/>
+            <circle cx="60" cy="24" r="10" fill="#6f8f72"/>
+            <circle cx="60" cy="56" r="10" fill="#c77b58"/>
+            <path d="M28 24 L52 56" stroke="#c77b58" stroke-width="5" stroke-linecap="round"/>
+            <path d="M28 56 L52 24" stroke="#6f8f72" stroke-width="5" stroke-linecap="round"/>
+          </svg>`,
+          halves: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M36 16 A24 24 0 0 0 36 64 Z" fill="#c77b58"/>
+            <path d="M44 16 A24 24 0 0 1 44 64 Z" fill="#e2b463"/>
+          </svg>`,
+          shadows: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <ellipse cx="48" cy="48" rx="18" ry="20" fill="#b8aa99"/>
+            <circle cx="34" cy="34" r="18" fill="#c77b58"/>
+          </svg>`,
+          sort: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="31" cy="36" r="9" fill="#c77b58"/>
+            <circle cx="49" cy="36" r="9" fill="#e2b463"/>
+            <path d="M16 40 H64 L57 64 H23 Z" fill="#b58352"/>
+            <path d="M24 40 C24 18, 56 18, 56 40" fill="none" stroke="#8a6448" stroke-width="5" stroke-linecap="round"/>
+          </svg>`,
+          size: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <rect x="12" y="20" width="22" height="44" rx="6" fill="#c77b58"/>
+            <rect x="39" y="34" width="16" height="30" rx="5" fill="#e2b463"/>
+            <rect x="60" y="46" width="11" height="18" rx="4" fill="#6f8f72"/>
+          </svg>`,
+          finger: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M12 52 C26 20, 54 20, 68 52" fill="none" stroke="#dfd4c3" stroke-width="10" stroke-linecap="round"/>
+            <path d="M12 52 C22 32, 34 28, 44 33" fill="none" stroke="#6f8f72" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="44" cy="33" r="10" fill="#c77b58" stroke="#fcf9f2" stroke-width="3"/>
+          </svg>`,
+          chalk: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <rect x="10" y="18" width="60" height="42" rx="8" fill="#2c3531" stroke="#8a6448" stroke-width="5"/>
+            <path d="M22 44 C30 28, 42 50, 56 32" fill="none" stroke="#f4efe6" stroke-width="4" stroke-linecap="round"/>
+          </svg>`,
+          sand: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <rect x="10" y="18" width="60" height="44" rx="10" fill="#edd9b9" stroke="#b59268" stroke-width="4"/>
+            <path d="M14 52 Q30 34 46 48 T68 42 V60 H14 Z" fill="#d9b88c"/>
+          </svg>`,
+          wood: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <rect x="16" y="42" width="24" height="22" rx="3" fill="#c89b6e" stroke="#8a6448" stroke-width="2.5"/>
+            <rect x="42" y="42" width="22" height="22" rx="3" fill="#b58352" stroke="#8a6448" stroke-width="2.5"/>
+            <polygon points="40,16 62,40 18,40" fill="#e0be92" stroke="#8a6448" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>`,
+          rain: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <path d="M22 46 H58 A12 12 0 0 0 58 22 A16 16 0 0 0 28 18 A12 12 0 0 0 22 46 Z" fill="#cfe0e8"/>
+            <line x1="28" y1="54" x2="24" y2="66" stroke="#eef5f8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="42" y1="54" x2="38" y2="66" stroke="#eef5f8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="56" y1="54" x2="52" y2="66" stroke="#eef5f8" stroke-width="4" stroke-linecap="round"/>
+          </svg>`
+        };
+        return icons[id] || '';
+      }
+
+      /* ========================
+         Кабинет «Для взрослых»
+         ======================== */
+      const adultModal = document.getElementById('adultModal');
+      let lastTriggerBtn = null;
+
+      function openAdultModal(trigger) {
+        cancelAllDrags();
+        lastTriggerBtn = trigger || null;
+        document.getElementById('storageWarn').style.display = storageAvailable ? 'none' : 'block';
+        document.getElementById('soundPrefToggle').checked = !state.muted;
+        document.getElementById('rainVolRange').value = Math.round(state.rainVol * 100);
+        document.getElementById('autoSortToggle').checked = !!state.autoSort;
+        document.getElementById('hintsToggle').checked = state.showHints !== false;
+
+        const visGrid = document.getElementById('visGrid');
+        visGrid.innerHTML = '';
+        GAMES_META.forEach(g => {
+          const lbl = document.createElement('label');
+          lbl.className = 'vis-item';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !state.hiddenGames.includes(g.id);
+          cb.addEventListener('change', () => {
+            const set = new Set(state.hiddenGames);
+            if (cb.checked) set.delete(g.id); else set.add(g.id);
+            saveState({ hiddenGames: [...set] });
+            if (currentView === 'home') renderHome();
+          });
+          const span = document.createElement('span');
+          span.textContent = g.title;
+          lbl.append(cb, span);
+          visGrid.appendChild(lbl);
+        });
+
+        adultModal.classList.add('open');
+        document.getElementById('closeModalBtn').focus();
+      }
+
+      function closeAdultModal() {
+        adultModal.classList.remove('open');
+        if (lastTriggerBtn && document.body.contains(lastTriggerBtn)) lastTriggerBtn.focus();
+      }
+
+      document.getElementById('soundPrefToggle').addEventListener('change', e => saveState({ muted: !e.target.checked }));
+      document.getElementById('rainVolRange').addEventListener('input', e => {
+        const v = Number(e.target.value) / 100;
+        saveState({ rainVol: v });
+        AudioEngine.setRainVolume(v);
+      });
+      document.getElementById('autoSortToggle').addEventListener('change', e => saveState({ autoSort: e.target.checked }));
+      document.getElementById('hintsToggle').addEventListener('change', e => {
+        saveState({ showHints: e.target.checked });
+        document.body.classList.toggle('no-hints', !e.target.checked);
+      });
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        saveState({ connectIdx: 0, halvesIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0 });
+        closeAdultModal();
+        if (currentView !== 'home') openView(currentView);
+      });
+      document.getElementById('closeModalBtn').addEventListener('click', closeAdultModal);
+      adultModal.addEventListener('click', e => {
+        if (e.target === adultModal) closeAdultModal();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && adultModal.classList.contains('open')) closeAdultModal();
+      });
+
+      document.body.classList.toggle('no-hints', state.showHints === false);
+
+      /* ========================
+         Навигация
+         ======================== */
+      function openView(viewId) {
+        cancelAllDrags();
+        if (viewCleanup) { viewCleanup(); viewCleanup = null; }
+        onPauseCallbacks = [];
+        currentView = viewId;
+        appRoot.innerHTML = '';
+
+        if (viewId === 'home') { renderHome(); return; }
+        if (viewId === 'rain') { renderFullRain(); return; }
+
+        const meta = GAMES_META.find(g => g.id === viewId) || { title: '' };
+        const topbar = document.createElement('header');
+        topbar.className = 'game-topbar';
+        const left = document.createElement('div');
+        left.className = 'game-topbar-left';
+        const backBtn = document.createElement('button');
+        backBtn.className = 'back-btn';
+        backBtn.setAttribute('aria-label', 'Назад на главный экран');
+        backBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Назад</span>`;
+        backBtn.addEventListener('click', () => openView('home'));
+        const h2 = document.createElement('h2');
+        h2.className = 'game-title';
+        h2.textContent = meta.title;
+        left.append(backBtn, h2);
+
+        const rightSlot = document.createElement('div');
+        topbar.append(left, rightSlot);
+
+        const panel = document.createElement('main');
+        panel.className = 'panel';
+        appRoot.append(topbar, panel);
+
+        if (viewId === 'connect') renderConnect(panel, rightSlot);
+        if (viewId === 'halves')  renderHalves(panel, rightSlot);
+        if (viewId === 'shadows') renderShadows(panel, rightSlot);
+        if (viewId === 'sort')    renderSort(panel, rightSlot);
+        if (viewId === 'size')    renderSize(panel, rightSlot);
+        if (viewId === 'finger')  renderFinger(panel, rightSlot);
+        if (viewId === 'chalk')   renderChalk(panel, rightSlot);
+        if (viewId === 'sand')    renderSand(panel, rightSlot);
+        if (viewId === 'wood')    renderWood(panel, rightSlot);
+      }
+
+      /* ========================
+         Главный экран-витрина
+         ======================== */
+      function renderHome() {
+        const header = document.createElement('header');
+        header.className = 'home-header';
+        header.innerHTML = `<h1>Тихая мастерская</h1>`;
+        const actions = document.createElement('div');
+        actions.className = 'home-header-actions';
+
+        const lockBtn = document.createElement('button');
+        lockBtn.className = 'icon-btn hold-btn';
+        lockBtn.setAttribute('aria-label', 'Удерживайте 2 секунды для входа в настройки взрослых');
+        lockBtn.innerHTML = `<span class="hold-ring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11 V8 A5 5 0 0 1 17 8 V11 M5 11 H19 V20 H5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Взрослым</span>`;
+        attachHoldButton(lockBtn, 2000, () => openAdultModal(lockBtn), '.hold-ring');
+        actions.appendChild(lockBtn);
+        header.appendChild(actions);
+
+        const grid = document.createElement('main');
+        grid.className = 'home-grid';
+        GAMES_META.forEach(g => {
+          if (state.hiddenGames.includes(g.id)) return;
+          const card = document.createElement('button');
+          card.className = 'home-card' + (g.id === 'rain' ? ' rain-card' : '');
+          card.setAttribute('aria-label', g.title);
+          card.innerHTML = `${getCardIconSvg(g.id)}<span class="home-card-label">${g.title}</span>`;
+          card.addEventListener('click', () => openView(g.id));
+          grid.appendChild(card);
+        });
+
+        appRoot.append(header, grid);
+      }
+
+      /* ========================
+         1. Соединения
+         ======================== */
+      function renderConnect(panel, progressSlot) {
+        const roundIdx = state.connectIdx % CONNECT_ROUNDS.length;
+        const leftPairs = CONNECT_ROUNDS[roundIdx];
+        const rightOrder = [...leftPairs].sort(() => Math.random() - 0.5);
+        const dots = makeProgressDots(leftPairs.length, 0);
+        progressSlot.appendChild(dots);
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <button class="chip-btn" id="nextConnectBtn">Другой набор</button>
+          </div>
+          <div class="connect-board" id="connectBoard">
+            <svg class="connect-svg" id="connectSvg" aria-hidden="true"></svg>
+            <div class="connect-col" id="leftCol"></div>
+            <div class="connect-col" id="rightCol"></div>
+          </div>`;
+
+        const board = panel.querySelector('#connectBoard');
+        const leftCol = panel.querySelector('#leftCol');
+        const rightCol = panel.querySelector('#rightCol');
+        const svg = panel.querySelector('#connectSvg');
+        let selected = null;
+        let dragLine = null;
+        const matched = new Set();
+
+        const drawLines = () => {
+          const br = board.getBoundingClientRect();
+          svg.innerHTML = '';
+          matched.forEach(id => {
+            const a = leftCol.querySelector(`[data-pair="${id}"]`);
+            const b = rightCol.querySelector(`[data-pair="${id}"]`);
+            if (!a || !b) return;
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
+          });
+          if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
+        };
+
+        const tryMatch = (pairId, rightCard) => {
+          if (!selected || matched.has(pairId)) return;
+          if (selected.idx === pairId) {
+            matched.add(pairId);
+            selected.el.classList.remove('selected');
+            selected.el.classList.add('matched');
+            rightCard.classList.add('matched');
+            pulseCelebrate(rightCard, true);
+            updateProgressDots(dots, leftPairs.length, matched.size);
+            selected = null;
+            dragLine = null;
+            drawLines();
+          } else {
+            softReturn(rightCard);
+          }
+        };
+
+        const onBlur = () => { dragLine = null; drawLines(); };
+        window.addEventListener('blur', onBlur);
+
+        leftPairs.forEach(([lKey], idx) => {
+          const pairId = String(idx);
+          const card = document.createElement('div');
+          card.className = 'connect-card';
+          card.dataset.pair = pairId;
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-label', lKey);
+          card.tabIndex = 0;
+          card.appendChild(createSprite(lKey));
+
+          card.addEventListener('pointerdown', e => {
+            if (matched.has(pairId) || e.isPrimary === false) return;
+            leftCol.querySelectorAll('.connect-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            selected = { idx: pairId, el: card };
+            try { card.setPointerCapture(e.pointerId); } catch (_) {}
+            const br = board.getBoundingClientRect();
+            const r = card.getBoundingClientRect();
+            dragLine = { x1: r.right - br.left, y1: r.top + r.height / 2 - br.top, x2: e.clientX - br.left, y2: e.clientY - br.top };
+            drawLines();
+          });
+          card.addEventListener('pointermove', e => {
+            if (!dragLine || !selected || selected.idx !== pairId) return;
+            const br = board.getBoundingClientRect();
+            dragLine.x2 = e.clientX - br.left;
+            dragLine.y2 = e.clientY - br.top;
+            rightCol.querySelectorAll('.connect-card').forEach(rc => {
+              const rr = rc.getBoundingClientRect();
+              rc.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
+            });
+            drawLines();
+          });
+          const end = e => {
+            try { if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId); } catch (_) {}
+            let hit = null;
+            rightCol.querySelectorAll('.connect-card').forEach(rc => {
+              rc.classList.remove('hover-target');
+              const rr = rc.getBoundingClientRect();
+              if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rc;
+            });
+            dragLine = null;
+            if (hit) tryMatch(hit.dataset.pair, hit);
+            else drawLines();
+          };
+          card.addEventListener('pointerup', end);
+          card.addEventListener('pointercancel', end);
+          leftCol.appendChild(card);
+        });
+
+        rightOrder.forEach(([lKey, rKey]) => {
+          const realIdx = String(leftPairs.findIndex(p => p[0] === lKey && p[1] === rKey));
+          const card = document.createElement('div');
+          card.className = 'connect-card';
+          card.dataset.pair = realIdx;
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-label', rKey);
+          card.tabIndex = 0;
+          card.appendChild(createSprite(rKey));
+          card.addEventListener('click', () => tryMatch(realIdx, card));
+          rightCol.appendChild(card);
+        });
+
+        const ro = new ResizeObserver(drawLines);
+        ro.observe(board);
+        panel.querySelector('#nextConnectBtn').addEventListener('click', () => {
+          saveState({ connectIdx: (roundIdx + 1) % CONNECT_ROUNDS.length });
+          openView('connect');
+        });
+        viewCleanup = () => { ro.disconnect(); window.removeEventListener('blur', onBlur); };
+      }
+
+      /* ========================
+         2. Половинки (старт с любой стороны + целый предмет)
+         ======================== */
+      function renderHalves(panel, progressSlot) {
+        const roundIdx = state.halvesIdx % HALVES_ROUNDS.length;
+        const items = HALVES_ROUNDS[roundIdx];
+        const rightOrder = [...items].sort(() => Math.random() - 0.5);
+        const dots = makeProgressDots(items.length, 0);
+        progressSlot.appendChild(dots);
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <button class="chip-btn" id="nextHalvesBtn">Другой набор</button>
+          </div>
+          <div class="halves-line-board" id="halvesBoard">
+            <svg class="connect-svg" id="halvesSvg" aria-hidden="true"></svg>
+          </div>`;
+
+        const board = panel.querySelector('#halvesBoard');
+        const svg = panel.querySelector('#halvesSvg');
+        const solved = new Set();
+        let activeSlot = null;
+        let dragLine = null;
+
+        const makeCrop = (key, side) => {
+          if (assetStatus[key] === 'err') {
+            const b = document.createElement('div');
+            b.className = 'sprite-fallback';
+            b.textContent = `${key} (${side === 'left' ? 'Л' : 'П'})`;
+            return b;
+          }
+          const c = document.createElement('div');
+          c.className = `half-crop ${side}`;
+          c.appendChild(createSprite(key));
+          return c;
+        };
+
+        const drawLines = () => {
+          const br = board.getBoundingClientRect();
+          svg.innerHTML = '';
+          solved.forEach(key => {
+            const a = board.querySelector(`[data-side="left"][data-key="${key}"]`);
+            const b = board.querySelector(`[data-side="right"][data-key="${key}"]`);
+            if (!a || !b) return;
+            const ra = a.getBoundingClientRect();
+            const rb = b.getBoundingClientRect();
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
+          });
+          if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
+        };
+
+        const onBlur = () => { dragLine = null; activeSlot = null; drawLines(); };
+        window.addEventListener('blur', onBlur);
+
+        const wireSlot = (slot, side, key) => {
+          slot.addEventListener('pointerdown', e => {
+            if (solved.has(key) || e.isPrimary === false) return;
+            board.querySelectorAll('.half-slot.active').forEach(s => s.classList.remove('active'));
+            slot.classList.add('active');
+            activeSlot = { el: slot, side, key };
+            try { slot.setPointerCapture(e.pointerId); } catch (_) {}
+            const br = board.getBoundingClientRect();
+            const r = slot.getBoundingClientRect();
+            const x1 = side === 'left' ? r.right - br.left : r.left - br.left;
+            dragLine = { x1, y1: r.top + r.height / 2 - br.top, x2: e.clientX - br.left, y2: e.clientY - br.top };
+            drawLines();
+          });
+          slot.addEventListener('pointermove', e => {
+            if (!dragLine || !activeSlot || activeSlot.el !== slot) return;
+            const br = board.getBoundingClientRect();
+            dragLine.x2 = e.clientX - br.left;
+            dragLine.y2 = e.clientY - br.top;
+            const opp = side === 'left' ? 'right' : 'left';
+            board.querySelectorAll(`.half-slot[data-side="${opp}"]`).forEach(rs => {
+              const rr = rs.getBoundingClientRect();
+              rs.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
+            });
+            drawLines();
+          });
+          const end = e => {
+            try { if (slot.hasPointerCapture(e.pointerId)) slot.releasePointerCapture(e.pointerId); } catch (_) {}
+            const opp = side === 'left' ? 'right' : 'left';
+            let hit = null;
+            board.querySelectorAll(`.half-slot[data-side="${opp}"]`).forEach(rs => {
+              rs.classList.remove('hover-target');
+              const rr = rs.getBoundingClientRect();
+              if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rs;
+            });
+            dragLine = null;
+            if (hit && hit.dataset.key === key && !solved.has(key)) {
+              solved.add(key);
+              slot.classList.remove('active');
+              slot.classList.add('solved');
+              hit.classList.add('solved');
+              hit.innerHTML = '';
+              hit.appendChild(createSprite(key, 'half-whole'));
+              pulseCelebrate(hit, true);
+              updateProgressDots(dots, items.length, solved.size);
+            } else if (hit) {
+              softReturn(hit);
+            }
+            activeSlot = null;
+            drawLines();
+          };
+          slot.addEventListener('pointerup', end);
+          slot.addEventListener('pointercancel', end);
+        };
+
+        for (let i = 0; i < items.length; i++) {
+          const lKey = items[i], rKey = rightOrder[i];
+          const lSlot = document.createElement('div');
+          lSlot.className = 'half-slot'; lSlot.dataset.side = 'left'; lSlot.dataset.key = lKey;
+          lSlot.appendChild(makeCrop(lKey, 'left'));
+          wireSlot(lSlot, 'left', lKey);
+
+          const rSlot = document.createElement('div');
+          rSlot.className = 'half-slot'; rSlot.dataset.side = 'right'; rSlot.dataset.key = rKey;
+          rSlot.appendChild(makeCrop(rKey, 'right'));
+          wireSlot(rSlot, 'right', rKey);
+
+          board.append(lSlot, rSlot);
+        }
+
+        const ro = new ResizeObserver(drawLines);
+        ro.observe(board);
+        panel.querySelector('#nextHalvesBtn').addEventListener('click', () => {
+          saveState({ halvesIdx: (roundIdx + 1) % HALVES_ROUNDS.length });
+          openView('halves');
+        });
+        viewCleanup = () => { ro.disconnect(); window.removeEventListener('blur', onBlur); };
+      }
+
+      /* ========================
+         3. Тени
+         ======================== */
+      function renderShadows(panel, progressSlot) {
+        const items = [...SHADOW_ITEMS].sort(() => Math.random() - 0.5);
+        const dots = makeProgressDots(items.length, 0);
+        progressSlot.appendChild(dots);
+        let done = 0;
+
+        panel.innerHTML = `
+          <div class="panel-head"><button class="chip-btn" id="resetShadows">Заново</button></div>
+          <div class="shadows-wrap">
+            <div class="shadows-row" id="shadowDrags"></div>
+            <div class="shadows-row" id="shadowTargets"></div>
+          </div>`;
+
+        const dragsRow = panel.querySelector('#shadowDrags');
+        const targetsRow = panel.querySelector('#shadowTargets');
+        const cancels = [];
+
+        items.forEach(item => {
+          const target = document.createElement('div');
+          target.className = 'shadow-target';
+          target.dataset.id = item.id;
+          target.appendChild(createSprite(item.shadow, 'silhouette'));
+          targetsRow.appendChild(target);
+
+          const slot = document.createElement('div');
+          slot.className = 'shadow-drag-slot';
+          const drag = document.createElement('div');
+          drag.className = 'draggable-item';
+          drag.appendChild(createSprite(item.img));
+
+          const c = attachFreeDrag(drag, {
+            onMove(rect) {
+              targetsRow.querySelectorAll('.shadow-target').forEach(t => {
+                t.classList.toggle('over', !t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect()));
+              });
+            },
+            onDrop(rect) {
+              let hit = null, wrong = null;
+              targetsRow.querySelectorAll('.shadow-target').forEach(t => {
+                t.classList.remove('over');
+                if (!t.classList.contains('done') && rectsOverlap(rect, t.getBoundingClientRect())) {
+                  if (t.dataset.id === item.id) hit = t; else wrong = t;
+                }
+              });
+              if (hit) {
+                drag.dataset.done = '1';
+                drag.remove();
+                hit.classList.add('done');
+                hit.innerHTML = '';
+                hit.appendChild(createSprite(item.img));
+                done++;
+                updateProgressDots(dots, items.length, done);
+                pulseCelebrate(hit, true);
+              } else if (wrong) {
+                softReturn(wrong);
+              }
+            }
+          });
+          cancels.push(c);
+          slot.appendChild(drag);
+          dragsRow.appendChild(slot);
+        });
+
+        panel.querySelector('#resetShadows').addEventListener('click', () => openView('shadows'));
+        viewCleanup = () => cancels.forEach(fn => fn());
+      }
+
+      /* ========================
+         4. Корзины (3 шт. на вид, значок на корзинке, кнопка «Дальше» по умолчанию)
+         ======================== */
+      function renderSort(panel, progressSlot) {
+        const pair = SORT_QUEUE[state.sortQueueIdx % SORT_QUEUE.length];
+        const perKind = 3;
+        const deck = [...pair, ...pair, ...pair].sort(() => Math.random() - 0.5);
+        const total = pair.length * perKind;
+        const dots = makeProgressDots(total, 0);
+        progressSlot.appendChild(dots);
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <button class="chip-btn primary" id="nextSortBtn" style="display:none">Дальше</button>
+          </div>
+          <div class="sort-stage">
+            <div class="sort-pool" id="sortPool"></div>
+            <div class="sort-baskets" id="sortBaskets"></div>
+          </div>`;
+
+        const pool = panel.querySelector('#sortPool');
+        const baskets = panel.querySelector('#sortBaskets');
+        const nextBtn = panel.querySelector('#nextSortBtn');
+        const counts = Object.fromEntries(pair.map(k => [k, 0]));
+        const cancels = [];
+        let done = 0;
+
+        const pileOffsets = [
+          { x: -38, y: 10, rot: -14 },
+          { x: 30,  y: 10, rot: 13 },
+          { x: -4,  y: 24, rot: -3 }
+        ];
+
+        const goNext = () => {
+          saveState({ sortQueueIdx: (state.sortQueueIdx + 1) % SORT_QUEUE.length });
+          openView('sort');
+        };
+        nextBtn.addEventListener('click', goNext);
+
+        deck.forEach(key => {
+          const slot = document.createElement('div');
+          slot.className = 'sort-slot';
+          const item = document.createElement('div');
+          item.className = 'sort-item';
+          item.appendChild(createSprite(key));
+
+          const c = attachFreeDrag(item, {
+            onMove(rect) {
+              baskets.querySelectorAll('.basket-wrap').forEach(b => {
+                b.classList.toggle('over', b.dataset.accept === key && rectsOverlap(rect, b.getBoundingClientRect()));
+              });
+            },
+            onDrop(rect) {
+              let hit = null, wrong = null;
+              baskets.querySelectorAll('.basket-wrap').forEach(b => {
+                b.classList.remove('over');
+                if (rectsOverlap(rect, b.getBoundingClientRect())) {
+                  if (b.dataset.accept === key) hit = b; else wrong = b;
+                }
+              });
+              if (hit) {
+                item.dataset.done = '1';
+                item.remove();
+                const idx = counts[key]++;
+                const settled = createSprite(key);
+                const off = pileOffsets[idx % pileOffsets.length];
+                settled.style.transform = `translate(calc(-50% + ${off.x}px), ${-off.y}px) rotate(${off.rot}deg)`;
+                settled.style.zIndex = String(8 + idx);
+                hit.querySelector('.basket-contents').appendChild(settled);
+                if (counts[key] >= perKind) hit.classList.add('done');
+                done++;
+                updateProgressDots(dots, total, done);
+                pulseCelebrate(hit, true);
+
+                if (done >= total) {
+                  if (state.autoSort) {
+                    const t = setTimeout(goNext, 750);
+                    cancels.push(() => clearTimeout(t));
+                  } else {
+                    nextBtn.style.display = 'inline-flex';
+                  }
+                }
+              } else if (wrong) {
+                softReturn(wrong);
+              }
+            }
+          });
+          cancels.push(c);
+          slot.appendChild(item);
+          pool.appendChild(slot);
+        });
+
+        pair.forEach(key => {
+          const wrap = document.createElement('div');
+          wrap.className = 'basket-wrap';
+          wrap.dataset.accept = key;
+          const box = document.createElement('div');
+          box.className = 'basket-box';
+          const contents = document.createElement('div');
+          contents.className = 'basket-contents';
+          const basketImg = createSprite('basket', 'basket-img');
+          const badge = document.createElement('div');
+          badge.className = 'basket-badge';
+          badge.appendChild(createSprite(key));
+          box.append(contents, basketImg, badge);
+          wrap.appendChild(box);
+          baskets.appendChild(wrap);
+        });
+
+        viewCleanup = () => cancels.forEach(fn => fn());
+      }
+
+      /* ========================
+         5. Большой — маленький
+         ======================== */
+      function renderSize(panel, progressSlot) {
+        const set = SIZE_SETS[state.sizeSetIdx % SIZE_SETS.length];
+        const sorted = [...set.scales].sort((a, b) => b - a);
+        const shuffled = [...set.scales].sort(() => Math.random() - 0.5);
+        const dots = makeProgressDots(sorted.length, 0);
+        progressSlot.appendChild(dots);
+        let placed = 0;
+
+        panel.innerHTML = `
+          <div class="panel-head"><button class="chip-btn" id="nextSizeBtn">Другой набор</button></div>
+          <div class="size-layout">
+            <div class="size-pool" id="sizePool"></div>
+            <div class="size-shelf-board" id="sizeShelves"></div>
+          </div>`;
+
+        const pool = panel.querySelector('#sizePool');
+        const shelves = panel.querySelector('#sizeShelves');
+        const cancels = [];
+
+        shuffled.forEach(px => {
+          const piece = document.createElement('div');
+          piece.className = 'size-piece';
+          const img = createSprite(set.id);
+          const ratio = px >= 130 ? '92%' : px >= 100 ? '72%' : '54%';
+          img.style.cssText = `width:${ratio};max-width:100%;max-height:136px;height:auto;`;
+          piece.appendChild(img);
+
+          const c = attachFreeDrag(piece, {
+            onMove(rect) {
+              shelves.querySelectorAll('.size-shelf-section').forEach(sh => {
+                sh.classList.toggle('over', !sh.classList.contains('done') && rectsOverlap(rect, sh.getBoundingClientRect()));
+              });
+            },
+            onDrop(rect) {
+              let hit = null, wrong = null;
+              shelves.querySelectorAll('.size-shelf-section').forEach(sh => {
+                sh.classList.remove('over');
+                if (!sh.classList.contains('done') && rectsOverlap(rect, sh.getBoundingClientRect())) {
+                  if (Number(sh.dataset.size) === px) hit = sh; else wrong = sh;
+                }
+              });
+              if (hit) {
+                piece.dataset.done = '1';
+                piece.classList.add('used');
+                const pImg = createSprite(set.id);
+                pImg.style.cssText = `width:${ratio};max-width:100%;max-height:136px;height:auto;`;
+                hit.appendChild(pImg);
+                hit.classList.add('done');
+                placed++;
+                updateProgressDots(dots, sorted.length, placed);
+                pulseCelebrate(hit, true);
+              } else if (wrong) {
+                softReturn(wrong);
+              }
+            }
+          });
+          cancels.push(c);
+          pool.appendChild(piece);
+        });
+
+        sorted.forEach(px => {
+          const sec = document.createElement('div');
+          sec.className = 'size-shelf-section';
+          sec.dataset.size = String(px);
+          shelves.appendChild(sec);
+        });
+
+        panel.querySelector('#nextSizeBtn').addEventListener('click', () => {
+          saveState({ sizeSetIdx: (state.sizeSetIdx + 1) % SIZE_SETS.length });
+          openView('size');
+        });
+        viewCleanup = () => cancels.forEach(fn => fn());
+      }
+
+      /* ========================
+         6. Пальчики (якоря старт/финиш + плавный поиск по всей кривой)
+         ======================== */
+      function renderFinger(panel, progressSlot) {
+        const dots = makeProgressDots(1, 0);
+        progressSlot.appendChild(dots);
+
+        panel.innerHTML = `
+          <div class="panel-head">
+            <div class="sub-controls">
+              <button class="chip-btn" id="replayFingerBtn">Сначала</button>
+              <button class="chip-btn" id="nextFingerBtn">Другая линия</button>
+            </div>
+          </div>
+          <div class="finger-wrap" id="fingerWrap">
+            <canvas id="fingerCanvas"></canvas>
+            <div class="finger-knob" id="fingerKnob" aria-label="Бегунок"></div>
+          </div>`;
+
+        const wrap = panel.querySelector('#fingerWrap');
+        const canvas = panel.querySelector('#fingerCanvas');
+        const knob = panel.querySelector('#fingerKnob');
+        const ctx = canvas.getContext('2d');
+        let pts = [];
+        let progress = 0;
+        let dragging = false;
+        let celebrated = false;
+
+        const buildTrack = () => {
+          const r = canvas.getBoundingClientRect();
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          canvas.width = Math.max(1, Math.floor(r.width * dpr));
+          canvas.height = Math.max(1, Math.floor(r.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          pts = [];
+          for (let i = 0; i <= 140; i++) {
+            const t = i / 140;
+            const x = r.width * (0.1 + 0.8 * t);
+            const y = state.fingerIdx % 2 === 0
+              ? r.height * (0.52 + 0.22 * Math.sin(t * Math.PI * 2.5))
+              : r.height * (0.72 - 0.42 * Math.abs(Math.sin(t * Math.PI * 2)));
+            pts.push({ x, y });
+          }
+          drawTrack();
+        };
+
+        const drawTrack = () => {
+          const r = canvas.getBoundingClientRect();
+          ctx.clearRect(0, 0, r.width, r.height);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#d8cbb8';
+          ctx.lineWidth = 22;
+          ctx.beginPath();
+          pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+          ctx.stroke();
+
+          /* Якоря старт и финиш */
+          if (pts.length) {
+            ctx.fillStyle = '#c77b58';
+            ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#6f8f72';
+            ctx.beginPath(); ctx.arc(pts[pts.length - 1].x, pts[pts.length - 1].y, 16, 0, Math.PI * 2); ctx.fill();
+          }
+
+          const maxIdx = Math.floor(progress * (pts.length - 1));
+          ctx.strokeStyle = '#6f8f72';
+          ctx.lineWidth = 22;
+          ctx.beginPath();
+          for (let i = 0; i <= maxIdx; i++) {
+            const p = pts[i];
+            i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+          }
+          ctx.stroke();
+
+          const cur = pts[maxIdx] || { x: 40, y: 160 };
+          knob.style.left = `${cur.x}px`;
+          knob.style.top = `${cur.y}px`;
+        };
+
+        buildTrack();
+        const ro = new ResizeObserver(buildTrack);
+        ro.observe(canvas);
+
+        knob.addEventListener('pointerdown', e => {
+          if (e.isPrimary === false) return;
+          dragging = true;
+          knob.classList.add('active');
+          try { knob.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        knob.addEventListener('pointermove', e => {
+          if (!dragging || !pts.length) return;
+          const r = canvas.getBoundingClientRect();
+          const x = e.clientX - r.left, y = e.clientY - r.top;
+          const curIdx = Math.floor(progress * (pts.length - 1));
+          let bestIdx = curIdx, bestDist = Infinity;
+          for (let i = curIdx; i < pts.length; i++) {
+            const d = Math.hypot(pts[i].x - x, pts[i].y - y);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+          }
+          if (bestDist < 90) {
+            progress = bestIdx / (pts.length - 1);
+            drawTrack();
+            if (progress >= 0.97 && !celebrated) {
+              celebrated = true;
+              updateProgressDots(dots, 1, 1);
+              pulseCelebrate(wrap, true);
+            }
+          }
+        });
+        const stop = e => {
+          if (!dragging) return;
+          dragging = false;
+          knob.classList.remove('active');
+          try { if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        knob.addEventListener('pointerup', stop);
+        knob.addEventListener('pointercancel', stop);
+
+        panel.querySelector('#replayFingerBtn').addEventListener('click', () => {
+          progress = 0; celebrated = false; updateProgressDots(dots, 1, 0); drawTrack();
+        });
+        panel.querySelector('#nextFingerBtn').addEventListener('click', () => {
+          saveState({ fingerIdx: state.fingerIdx + 1 });
+          openView('finger');
+        });
+        viewCleanup = () => ro.disconnect();
+      }
+
+      /* Полноэкранный хелпер с CSS-фолбэком (iOS Safari) */
+      function toggleStageFullscreen(stage, btn) {
+        const isCssFull = stage.classList.contains('css-fullscreen');
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl === stage) {
+          (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+          btn.textContent = 'На весь экран';
+          return;
+        }
+        if (isCssFull) {
+          stage.classList.remove('css-fullscreen');
+          btn.textContent = 'На весь экран';
+          return;
+        }
+        const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+        if (req) {
+          Promise.resolve(req.call(stage)).then(() => {
+            btn.textContent = 'Свернуть';
+          }).catch(() => {
+            stage.classList.add('css-fullscreen');
+            btn.textContent = 'Свернуть';
+          });
+        } else {
+          stage.classList.add('css-fullscreen');
+          btn.textContent = 'Свернуть';
+        }
+      }
+
+      /* ========================
+         7. Меловая доска (палитра, undo, удержание на «Стереть всё», сглаживание)
+         ======================== */
+      function renderChalk(panel) {
+        const colors = ['#f4efe6', '#f0c97d', '#c77b58', '#8fa88e', '#8aa3b5', '#b09cb8', '#c8a165'];
+        panel.innerHTML = `
+          <div class="canvas-stage" id="chalkStage">
+            <canvas class="draw-canvas" id="chalkCanvas"></canvas>
+            <div class="floating-toolbar" id="chalkBar">
+              <div class="tool-group">
+                ${colors.map((c, i) => `<button class="chalk-swatch ${i === 0 ? 'active' : ''}" data-color="${c}" style="background:${c}" aria-label="Мелок ${i + 1}"></button>`).join('')}
+                <button class="chip-btn" id="chalkSponge">Губка</button>
+                <button class="chip-btn" id="chalkUndo">Отменить</button>
+                <button class="chip-btn hold-action" id="chalkClear"><span class="hold-fill"></span>Стереть</button>
+                <button class="chip-btn" id="chalkFull">На весь экран</button>
+              </div>
+              <button class="chip-btn" id="chalkFold" aria-label="Свернуть панель">⇄</button>
+            </div>
+          </div>`;
+
+        const stage = panel.querySelector('#chalkStage');
+        const canvas = panel.querySelector('#chalkCanvas');
+        const ctx = canvas.getContext('2d');
+        const bar = panel.querySelector('#chalkBar');
+        const spongeBtn = panel.querySelector('#chalkSponge');
+        const fullBtn = panel.querySelector('#chalkFull');
+
+        let strokes = [];
+        let activeStroke = null;
+        let color = colors[0];
+        let sponge = false;
+        let last = null;
+        let mid = null;
+
+        const redrawAll = () => {
+          const r = canvas.getBoundingClientRect();
+          ctx.clearRect(0, 0, r.width, r.height);
+          strokes.forEach(s => {
+            if (!s.pts.length) return;
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            if (s.sponge) {
+              ctx.globalCompositeOperation = 'destination-out';
+              ctx.strokeStyle = '#000';
+              ctx.lineWidth = 34;
+              ctx.globalAlpha = 0.4;
+            } else {
+              ctx.strokeStyle = s.color;
+              ctx.lineWidth = 9;
+              ctx.globalAlpha = 0.88;
+            }
+            ctx.beginPath();
+            ctx.moveTo(s.pts[0].x, s.pts[0].y);
+            for (let i = 1; i < s.pts.length; i++) {
+              const prev = s.pts[i - 1], cur = s.pts[i];
+              ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + cur.x) / 2, (prev.y + cur.y) / 2);
+            }
+            ctx.stroke();
+            ctx.restore();
+          });
+        };
+
+        const resize = () => {
+          const r = canvas.getBoundingClientRect();
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          canvas.width = Math.max(1, Math.floor(r.width * dpr));
+          canvas.height = Math.max(1, Math.floor(r.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          redrawAll();
+        };
+        resize();
+        const ro = new ResizeObserver(resize);
+        ro.observe(stage);
+
+        panel.querySelectorAll('.chalk-swatch').forEach(b => b.addEventListener('click', () => {
+          sponge = false;
+          spongeBtn.classList.remove('active');
+          panel.querySelectorAll('.chalk-swatch').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          color = b.dataset.color;
+        }));
+        spongeBtn.addEventListener('click', () => { sponge = !sponge; spongeBtn.classList.toggle('active', sponge); });
+        panel.querySelector('#chalkUndo').addEventListener('click', () => { if (strokes.length) { strokes.pop(); redrawAll(); } });
+        attachHoldButton(panel.querySelector('#chalkClear'), 600, () => { strokes = []; redrawAll(); });
+        fullBtn.addEventListener('click', () => toggleStageFullscreen(stage, fullBtn));
+        panel.querySelector('#chalkFold').addEventListener('click', () => bar.classList.toggle('collapsed'));
+
+        const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+        canvas.addEventListener('pointerdown', e => {
+          if (e.isPrimary === false) return;
+          const p = pos(e);
+          last = p; mid = p;
+          activeStroke = { color, sponge, pts: [p] };
+          strokes.push(activeStroke);
+          if (strokes.length > 40) strokes.shift();
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        canvas.addEventListener('pointermove', e => {
+          if (!activeStroke || !last) return;
+          const p = pos(e);
+          activeStroke.pts.push(p);
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          if (sponge) {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 34; ctx.globalAlpha = 0.4;
+          } else {
+            ctx.strokeStyle = color; ctx.lineWidth = 9; ctx.globalAlpha = 0.88;
+          }
+          const newMid = { x: (last.x + p.x) / 2, y: (last.y + p.y) / 2 };
+          ctx.beginPath();
+          ctx.moveTo(mid.x, mid.y);
+          ctx.quadraticCurveTo(last.x, last.y, newMid.x, newMid.y);
+          ctx.stroke();
+          ctx.restore();
+          last = p; mid = newMid;
+        });
+        const stop = e => {
+          activeStroke = null; last = null; mid = null;
+          try { if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        canvas.addEventListener('pointerup', stop);
+        canvas.addEventListener('pointercancel', stop);
+
+        viewCleanup = () => ro.disconnect();
+      }
+
+      /* ========================
+         8. Песочница (отдельные слои: фон песка и штрихи)
+         ======================== */
+      function renderSand(panel) {
+        panel.innerHTML = `
+          <div class="canvas-stage sand-theme" id="sandStage">
+            <canvas class="canvas-layer" id="sandBgCanvas" aria-hidden="true"></canvas>
+            <canvas class="draw-canvas" id="sandDrawCanvas" style="position:relative;z-index:2;"></canvas>
+            <div class="floating-toolbar" id="sandBar">
+              <div class="tool-group">
+                <button class="chip-btn active" data-tool="finger">Палец</button>
+                <button class="chip-btn" data-tool="rake">Грабли</button>
+                <button class="chip-btn" data-tool="pile">Горка</button>
+                <button class="chalk-swatch active" data-sand="#edd9b9" style="background:#edd9b9" aria-label="Светлый песок"></button>
+                <button class="chalk-swatch" data-sand="#e2c598" style="background:#e2c598" aria-label="Охристый песок"></button>
+                <button class="chalk-swatch" data-sand="#c9a87c" style="background:#c9a87c" aria-label="Влажный песок"></button>
+                <button class="chip-btn hold-action" id="sandSmooth"><span class="hold-fill"></span>Разровнять</button>
+                <button class="chip-btn" id="sandFull">На весь экран</button>
+              </div>
+              <button class="chip-btn" id="sandFold" aria-label="Свернуть панель">⇄</button>
+            </div>
+          </div>`;
+
+        const stage = panel.querySelector('#sandStage');
+        const bgCanvas = panel.querySelector('#sandBgCanvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        const drawCanvas = panel.querySelector('#sandDrawCanvas');
+        const ctx = drawCanvas.getContext('2d');
+        const bar = panel.querySelector('#sandBar');
+        const fullBtn = panel.querySelector('#sandFull');
+
+        let tool = 'finger';
+        let sandColor = '#edd9b9';
+        let drawing = false;
+        let last = null;
+
+        const paintBg = () => {
+          const r = drawCanvas.getBoundingClientRect();
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          bgCanvas.width = Math.max(1, Math.floor(r.width * dpr));
+          bgCanvas.height = Math.max(1, Math.floor(r.height * dpr));
+          bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          bgCtx.fillStyle = sandColor;
+          bgCtx.fillRect(0, 0, r.width, r.height);
+          for (let i = 0; i < 650; i++) {
+            bgCtx.fillStyle = i % 2 ? 'rgba(130,96,56,0.12)' : 'rgba(255,248,233,0.16)';
+            bgCtx.fillRect(Math.random() * r.width, Math.random() * r.height, 2, 2);
+          }
+        };
+
+        const resizeDraw = () => {
+          const r = drawCanvas.getBoundingClientRect();
+          const prev = document.createElement('canvas');
+          prev.width = drawCanvas.width; prev.height = drawCanvas.height;
+          if (prev.width > 0 && prev.height > 0) prev.getContext('2d').drawImage(drawCanvas, 0, 0);
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          drawCanvas.width = Math.max(1, Math.floor(r.width * dpr));
+          drawCanvas.height = Math.max(1, Math.floor(r.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (prev.width > 1 && prev.height > 1) ctx.drawImage(prev, 0, 0, r.width, r.height);
+        };
+
+        paintBg();
+        resizeDraw();
+        const ro = new ResizeObserver(() => { paintBg(); resizeDraw(); });
+        ro.observe(stage);
+
+        panel.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          panel.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('active', x === b));
+        }));
+        panel.querySelectorAll('[data-sand]').forEach(b => b.addEventListener('click', () => {
+          sandColor = b.dataset.sand;
+          panel.querySelectorAll('[data-sand]').forEach(x => x.classList.toggle('active', x === b));
+          paintBg();
+        }));
+        attachHoldButton(panel.querySelector('#sandSmooth'), 600, () => {
+          const r = drawCanvas.getBoundingClientRect();
+          ctx.clearRect(0, 0, r.width, r.height);
+        });
+        fullBtn.addEventListener('click', () => toggleStageFullscreen(stage, fullBtn));
+        panel.querySelector('#sandFold').addEventListener('click', () => bar.classList.toggle('collapsed'));
+
+        const pos = e => {
+          const r = drawCanvas.getBoundingClientRect();
+          const pad = 6;
+          return {
+            x: Math.max(pad, Math.min(r.width - pad, e.clientX - r.left)),
+            y: Math.max(pad, Math.min(r.height - pad, e.clientY - r.top))
+          };
+        };
+
+        drawCanvas.addEventListener('pointerdown', e => {
+          if (e.isPrimary === false) return;
+          drawing = true; last = pos(e);
+          try { drawCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+          if (tool === 'pile') drawPile(last);
+        });
+
+        const drawPile = p => {
+          const g = ctx.createRadialGradient(p.x - 8, p.y - 8, 4, p.x, p.y, 44);
+          g.addColorStop(0, 'rgba(255, 247, 230, 0.55)');
+          g.addColorStop(0.7, 'rgba(210, 174, 126, 0.25)');
+          g.addColorStop(1, 'rgba(130, 96, 56, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 44, 0, Math.PI * 2); ctx.fill();
+        };
+
+        drawCanvas.addEventListener('pointermove', e => {
+          if (!drawing || !last) return;
+          const p = pos(e);
+          if (tool === 'pile') {
+            drawPile(p);
+          } else {
+            const offsets = tool === 'rake' ? [-20, -10, 0, 10, 20] : [0];
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            offsets.forEach(off => {
+              ctx.strokeStyle = 'rgba(128,92,52,0.34)'; ctx.lineWidth = tool === 'rake' ? 8 : 24;
+              ctx.beginPath(); ctx.moveTo(last.x, last.y + off + 3); ctx.lineTo(p.x, p.y + off + 3); ctx.stroke();
+              ctx.strokeStyle = 'rgba(255,245,224,0.4)'; ctx.lineWidth = tool === 'rake' ? 4 : 10;
+              ctx.beginPath(); ctx.moveTo(last.x, last.y + off - 3); ctx.lineTo(p.x, p.y + off - 3); ctx.stroke();
+            });
+          }
+          last = p;
+        });
+
+        const stop = e => {
+          drawing = false; last = null;
+          try { if (drawCanvas.hasPointerCapture(e.pointerId)) drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        drawCanvas.addEventListener('pointerup', stop);
+        drawCanvas.addEventListener('pointercancel', stop);
+        viewCleanup = () => ro.disconnect();
+      }
+
+      /* ========================
+         9. Деревянные кубики (конструктор с магнитной посадкой)
+         ======================== */
+      function renderWood(panel) {
+        panel.innerHTML = `
+          <div class="panel-head">
+            <div class="sub-controls">
+              <button class="chip-btn" id="woodRotateBtn">Повернуть 90°</button>
+              <button class="chip-btn hold-action" id="woodClearBtn"><span class="hold-fill"></span>Очистить</button>
+            </div>
+          </div>
+          <div class="wood-stage" id="woodStage">
+            <div class="wood-trash" id="woodTrash" aria-label="Корзина для удаления">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <path d="M5 7 H19 M9 7 V4 H15 V7 M7 7 L8 20 H16 L17 7" fill="none" stroke="#7a6d62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="wood-tray" id="woodTray">
+            <button class="wood-form-btn" data-shape="cube" aria-label="Кубик">
+              <svg viewBox="0 0 40 40" width="36" height="36"><rect x="6" y="6" width="28" height="28" rx="4" fill="#c89b6e" stroke="#8a6448" stroke-width="2.5"/></svg>
+            </button>
+            <button class="wood-form-btn" data-shape="circle" aria-label="Цилиндр">
+              <svg viewBox="0 0 40 40" width="36" height="36"><circle cx="20" cy="20" r="14" fill="#d9b48a" stroke="#8a6448" stroke-width="2.5"/></svg>
+            </button>
+            <button class="wood-form-btn" data-shape="tri" aria-label="Треугольник">
+              <svg viewBox="0 0 40 40" width="36" height="36"><polygon points="20,6 35,34 5,34" fill="#e0be92" stroke="#8a6448" stroke-width="2.5" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="wood-form-btn" data-shape="plank" aria-label="Палочка">
+              <svg viewBox="0 0 64 28" width="52" height="26"><rect x="4" y="6" width="56" height="16" rx="4" fill="#b58352" stroke="#8a6448" stroke-width="2.5"/></svg>
+            </button>
+          </div>`;
+
+        const stage = panel.querySelector('#woodStage');
+        const trash = panel.querySelector('#woodTrash');
+        let selectedBlock = null;
+        let blocks = [];
+
+        const makeBlockSvg = (shape, w, h) => {
+          if (shape === 'cube') {
+            return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect x="2" y="2" width="${w-4}" height="${h-4}" rx="5" fill="#c89b6e" stroke="#8a6448" stroke-width="2.5"/><path d="M8 ${h*0.3} H${w-8} M12 ${h*0.65} H${w-10}" stroke="rgba(138,100,72,0.28)" stroke-width="2" stroke-linecap="round"/></svg>`;
+          }
+          if (shape === 'circle') {
+            return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><circle cx="${w/2}" cy="${h/2}" r="${Math.min(w,h)/2 - 3}" fill="#d9b48a" stroke="#8a6448" stroke-width="2.5"/><circle cx="${w/2}" cy="${h/2}" r="${Math.min(w,h)/4}" fill="none" stroke="rgba(138,100,72,0.25)" stroke-width="2"/></svg>`;
+          }
+          if (shape === 'tri') {
+            return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polygon points="${w/2},3 ${w-3},${h-3} 3,${h-3}" fill="#e0be92" stroke="#8a6448" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+          }
+          return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect x="2" y="2" width="${w-4}" height="${h-4}" rx="5" fill="#b58352" stroke="#8a6448" stroke-width="2.5"/><path d="M10 ${h/2} H${w-10}" stroke="rgba(255,245,224,0.28)" stroke-width="2" stroke-linecap="round"/></svg>`;
+        };
+
+        const getDims = (shape, rot) => {
+          const base = {
+            cube: [56, 56],
+            circle: [54, 54],
+            tri: [64, 52],
+            plank: [108, 28]
+          }[shape];
+          return (rot % 180 === 90) ? [base[1], base[0]] : base;
+        };
+
+        const snapPosition = (el, x, y, w, h) => {
+          const sr = stage.getBoundingClientRect();
+          const floorY = sr.height * 0.82;
+          let snappedY = y;
+          let snappedX = Math.max(4, Math.min(sr.width - w - 4, x));
+
+          /* Магнитная посадка на пол */
+          if (Math.abs((y + h) - floorY) < 26 || (y + h) > floorY) {
+            snappedY = floorY - h;
+          } else {
+            /* Магнитная посадка на верхнюю грань другой плоской детали */
+            blocks.forEach(b => {
+              if (b === el) return;
+              const bx = parseFloat(b.style.left) || 0;
+              const by = parseFloat(b.style.top) || 0;
+              const bw = b.offsetWidth;
+              const overlapX = Math.min(snappedX + w, bx + bw) - Math.max(snappedX, bx);
+              if (overlapX > 18 && Math.abs((y + h) - by) < 22) {
+                snappedY = by - h;
+              }
+            });
+          }
+          snappedY = Math.max(4, Math.min(floorY - h, snappedY));
+          return { x: snappedX, y: snappedY };
+        };
+
+        const spawnBlock = shape => {
+          const sr = stage.getBoundingClientRect();
+          const el = document.createElement('div');
+          el.className = 'wood-block';
+          el.dataset.shape = shape;
+          el.dataset.rot = '0';
+          const [w, h] = getDims(shape, 0);
+          el.style.width = `${w}px`;
+          el.style.height = `${h}px`;
+          const x = (sr.width - w) / 2 + (Math.random() - 0.5) * 80;
+          const y = sr.height * 0.82 - h - 24;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.innerHTML = makeBlockSvg(shape, w, h);
+
+          let dragging = false, ox = 0, oy = 0, pid = null;
+          el.addEventListener('pointerdown', e => {
+            if (e.isPrimary === false) return;
+            e.preventDefault();
+            blocks.forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedBlock = el;
+            const r = el.getBoundingClientRect();
+            ox = e.clientX - r.left; oy = e.clientY - r.top;
+            dragging = true; pid = e.pointerId;
+            try { el.setPointerCapture(pid); } catch (_) {}
+            AudioEngine.playWoodClick(true);
+          });
+          el.addEventListener('pointermove', e => {
+            if (!dragging || e.pointerId !== pid) return;
+            const sRect = stage.getBoundingClientRect();
+            const nx = e.clientX - sRect.left - ox;
+            const ny = e.clientY - sRect.top - oy;
+            el.style.left = `${nx}px`;
+            el.style.top = `${ny}px`;
+            const overTrash = rectsOverlap(el.getBoundingClientRect(), trash.getBoundingClientRect(), 6);
+            trash.classList.toggle('over', overTrash);
+          });
+          const end = e => {
+            if (!dragging || e.pointerId !== pid) return;
+            dragging = false;
+            try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch (_) {}
+            const overTrash = rectsOverlap(el.getBoundingClientRect(), trash.getBoundingClientRect(), 6);
+            trash.classList.remove('over');
+            if (overTrash) {
+              el.remove();
+              blocks = blocks.filter(b => b !== el);
+              if (selectedBlock === el) selectedBlock = null;
+              AudioEngine.playWoodClick(true);
+              return;
+            }
+            const nx = parseFloat(el.style.left) || 0;
+            const ny = parseFloat(el.style.top) || 0;
+            const snapped = snapPosition(el, nx, ny, el.offsetWidth, el.offsetHeight);
+            el.style.left = `${snapped.x}px`;
+            el.style.top = `${snapped.y}px`;
+            AudioEngine.playWoodClick(false);
+          };
+          el.addEventListener('pointerup', end);
+          el.addEventListener('pointercancel', end);
+
+          stage.appendChild(el);
+          blocks.push(el);
+          blocks.forEach(b => b.classList.remove('selected'));
+          el.classList.add('selected');
+          selectedBlock = el;
+          AudioEngine.playWoodClick(false);
+        };
+
+        panel.querySelectorAll('.wood-form-btn').forEach(btn => {
+          btn.addEventListener('click', () => spawnBlock(btn.dataset.shape));
+        });
+
+        panel.querySelector('#woodRotateBtn').addEventListener('click', () => {
+          if (!selectedBlock) return;
+          const shape = selectedBlock.dataset.shape;
+          if (shape !== 'plank' && shape !== 'tri') return;
+          const nextRot = ((Number(selectedBlock.dataset.rot) || 0) + 90) % 360;
+          selectedBlock.dataset.rot = String(nextRot);
+          const [w, h] = getDims(shape, nextRot);
+          selectedBlock.style.width = `${w}px`;
+          selectedBlock.style.height = `${h}px`;
+          selectedBlock.innerHTML = makeBlockSvg(shape, w, h);
+          AudioEngine.playWoodClick(true);
+        });
+
+        attachHoldButton(panel.querySelector('#woodClearBtn'), 600, () => {
+          blocks.forEach(b => b.remove());
+          blocks = [];
+          selectedBlock = null;
+        });
+      }
+
+      /* ========================
+         10. Полноэкранный «Тихий дождь»
+         ======================== */
+      function renderFullRain() {
+        const wrap = document.createElement('div');
+        wrap.className = 'rain-full';
+        wrap.innerHTML = `
+          <canvas id="fullRainCanvas" aria-hidden="true"></canvas>
+          <div class="rain-full-ui">
+            <button class="back-btn" id="rainBackBtn" aria-label="Назад на главный экран">← Назад</button>
+            <button class="icon-btn" id="rainAudioToggle">Звук дождя</button>
+          </div>`;
+        appRoot.appendChild(wrap);
+
+        const canvas = wrap.querySelector('#fullRainCanvas');
+        const ctx = canvas.getContext('2d');
+        const audioBtn = wrap.querySelector('#rainAudioToggle');
+        let w = window.innerWidth, h = window.innerHeight;
+        let rafId = null;
+        let paused = false;
+
+        const drops = Array.from({ length: 42 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          len: 10 + Math.random() * 14,
+          speed: 2.5 + Math.random() * 3.5
+        }));
+        const ripples = [];
+
+        const resize = () => {
+          w = window.innerWidth; h = window.innerHeight;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drops.forEach(d => { d.x = Math.random() * w; d.y = Math.random() * h; });
+        };
+        resize();
+        window.addEventListener('resize', resize);
+
+        const tick = () => {
+          if (paused) return;
+          ctx.clearRect(0, 0, w, h);
+          if (!REDUCED_MOTION) {
+            ctx.strokeStyle = 'rgba(225,240,248,0.42)';
+            ctx.lineWidth = 1.6;
+            drops.forEach(d => {
+              ctx.beginPath();
+              ctx.moveTo(d.x, d.y);
+              ctx.lineTo(d.x - 1, d.y + d.len);
+              ctx.stroke();
+              d.y += d.speed;
+              if (d.y > h) { d.y = -16; d.x = Math.random() * w; }
+            });
+          }
+          for (let i = ripples.length - 1; i >= 0; i--) {
+            const rp = ripples[i];
+            ctx.strokeStyle = `rgba(235,245,250,${rp.a})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            ctx.stroke();
+            rp.r += 1.4; rp.a -= 0.03;
+            if (rp.a <= 0) ripples.splice(i, 1);
+          }
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+
+        canvas.addEventListener('pointerdown', e => {
+          ripples.push({ x: e.clientX, y: e.clientY, r: 6, a: 0.75 });
+        });
+
+        const syncBtn = () => {
+          const on = AudioEngine.isRainOn();
+          audioBtn.textContent = on ? 'Выключить звук' : 'Звук дождя';
+          audioBtn.style.background = on ? '#6f8f72' : '';
+          audioBtn.style.color = on ? '#fff' : '';
+        };
+        audioBtn.addEventListener('click', () => {
+          if (AudioEngine.isRainOn()) AudioEngine.stopRain();
+          else AudioEngine.startRain();
+          syncBtn();
+        });
+
+        onPauseCallbacks.push(isPaused => {
+          paused = isPaused;
+          if (!paused) rafId = requestAnimationFrame(tick);
+          syncBtn();
+        });
+
+        wrap.querySelector('#rainBackBtn').addEventListener('click', () => {
+          AudioEngine.stopRain();
+          openView('home');
+        });
+
+        viewCleanup = () => {
+          paused = true;
+          if (rafId) cancelAnimationFrame(rafId);
+          window.removeEventListener('resize', resize);
+        };
+      }
+
+      /* Старт */
+      openView('home');
+    })();
   </script>
 </body>
 </html>
