@@ -14,9 +14,9 @@
       --accent: #c77b58;
       --accent-soft: #ead7c8;
       --ok: #6f8f72;
+      --ok-soft: #e6f0e7;
       --chalk-bg: #2c3531;
       --sand-bg: #ead7b7;
-      --rain-bg: #3b4a54;
       --shadow: 0 8px 24px rgba(61, 52, 45, 0.08);
       --radius: 20px;
     }
@@ -39,7 +39,58 @@
     .app {
       max-width: 920px;
       margin: 0 auto;
-      padding: 16px 16px 32px;
+      padding: 12px 16px 32px;
+    }
+
+    /* Компактное окно дождя наверху */
+    .rain-strip {
+      position: relative;
+      height: 54px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #2b3740;
+      background: linear-gradient(180deg, #32404a 0%, #4b5d69 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .rain-strip canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .rain-label {
+      position: relative;
+      z-index: 2;
+      color: #eef5f8;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .rain-btn {
+      position: relative;
+      z-index: 2;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .rain-btn.on {
+      background: var(--ok);
+      border-color: var(--ok);
     }
 
     .topbar {
@@ -48,20 +99,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .title-wrap h1 {
       margin: 0;
       font-size: 22px;
       font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .title-wrap p {
-      margin: 2px 0 0;
-      font-size: 13px;
-      color: var(--muted);
     }
 
     .nav {
@@ -79,7 +123,7 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+      transition: background 0.2s, border-color 0.2s;
     }
 
     .nav-btn.active {
@@ -94,7 +138,7 @@
       border-radius: var(--radius);
       padding: 20px;
       box-shadow: var(--shadow);
-      min-height: 460px;
+      min-height: 450px;
     }
 
     .panel-head {
@@ -122,16 +166,17 @@
       border: 1px solid var(--line);
       background: var(--paper);
       color: var(--ink);
-      padding: 6px 12px;
+      padding: 7px 13px;
       border-radius: 12px;
       font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
     }
 
-    .chip-btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      font-weight: 600;
+    .chip-btn.primary {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
     }
 
     .sprite {
@@ -141,12 +186,36 @@
       pointer-events: none;
     }
 
+    /* Визуальный отклик «молодец» и мягкий отказ без текста */
+    @keyframes celebrate {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes nudge {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    .celebrate {
+      animation: celebrate 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      border-color: var(--ok) !important;
+      background: var(--ok-soft) !important;
+      box-shadow: 0 0 0 4px rgba(111, 143, 114, 0.18);
+    }
+
+    .nudge {
+      animation: nudge 0.28s ease;
+    }
+
     /* 1. Соединения */
     .connect-board {
       position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 32px 64px;
+      gap: 20px 64px;
       max-width: 640px;
       margin: 0 auto;
       touch-action: none;
@@ -169,23 +238,11 @@
       background: var(--paper);
       cursor: pointer;
       touch-action: none;
-      transition: border-color 0.2s, background 0.2s, transform 0.15s;
     }
 
-    .connect-card img {
-      width: 60px;
-      height: 60px;
-    }
-
-    .connect-card.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .connect-card.matched {
-      border-color: var(--ok);
-      background: #e6efe7;
-    }
+    .connect-card img { width: 58px; height: 58px; }
+    .connect-card.selected, .connect-card.hover-target { border-color: var(--accent); background: var(--accent-soft); }
+    .connect-card.matched { border-color: var(--ok); background: var(--ok-soft); }
 
     .connect-svg {
       position: absolute;
@@ -193,83 +250,68 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 1;
+      z-index: 3;
     }
 
-    /* 2. Половинки */
-    .halves-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 18px;
-    }
-
-    .half-card {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .half-stage {
+    /* 2. Половинки (разбросанные ряды + удержание линии) */
+    .halves-line-board {
       position: relative;
-      width: 170px;
-      height: 150px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 72px;
+      max-width: 640px;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    .half-slot {
+      height: 92px;
+      border-radius: 16px;
+      border: 2px solid var(--line);
+      background: var(--paper);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 16px;
-      transition: gap 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .half-stage.solved {
-      gap: 0;
-    }
-
-    .half-piece {
-      width: 76px;
-      height: 132px;
-      overflow: hidden;
       position: relative;
+      z-index: 2;
       cursor: pointer;
-      border-radius: 12px;
-      border: 1.5px dashed transparent;
+      touch-action: none;
     }
 
-    .half-piece.picked {
+    .half-slot.active, .half-slot.hover-target {
       border-color: var(--accent);
       background: var(--accent-soft);
     }
 
-    .half-piece img {
+    .half-slot.solved {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .half-crop {
+      width: 68px;
+      height: 76px;
+      overflow: hidden;
+      position: relative;
+      pointer-events: none;
+    }
+
+    .half-crop img {
       position: absolute;
       top: 0;
-      width: 152px;
-      height: 132px;
+      width: 136px;
+      height: 76px;
       max-width: none;
     }
 
-    .half-piece.left img {
-      left: 0;
-    }
-
-    .half-piece.right img {
-      right: 0;
-    }
+    .half-crop.left img { left: 0; }
+    .half-crop.right img { left: -68px; }
 
     /* 3. Тени */
-    .shadows-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-    }
-
+    .shadows-wrap { display: flex; flex-direction: column; gap: 28px; }
     .shadows-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      grid-template-columns: repeat(3, minmax(96px, 1fr));
       gap: 14px;
       align-items: center;
       justify-items: center;
@@ -285,19 +327,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
     }
 
+    .shadow-target.over { border-color: var(--accent); background: var(--accent-soft); }
+    .shadow-target.done { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
     .shadow-target img.silhouette {
       width: 92px;
       height: 92px;
       filter: sepia(0.35) contrast(0.75) brightness(0.86) opacity(0.65);
-    }
-
-    .shadow-target.done {
-      border-style: solid;
-      border-color: var(--ok);
-      background: #e9f1ea;
     }
 
     .draggable-item {
@@ -305,67 +342,40 @@
       height: 96px;
       cursor: grab;
       touch-action: none;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
       z-index: 20;
     }
 
-    .draggable-item.dragging {
-      transition: none;
-      cursor: grabbing;
-      z-index: 60;
-    }
+    .draggable-item.dragging { transition: none; cursor: grabbing; z-index: 60; }
 
-    /* 4. Сортировка по корзинам */
-    .sort-stage {
-      max-width: 720px;
-      margin: 0 auto;
-      touch-action: none;
-      user-select: none;
-    }
-
+    /* 4. Корзины (строго 2 корзины на раунд) */
+    .sort-stage { max-width: 560px; margin: 0 auto; touch-action: none; user-select: none; }
     .sort-pool {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      min-height: 112px;
-      margin-bottom: 36px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      min-height: 118px;
+      margin-bottom: 34px;
       align-items: center;
       justify-items: center;
     }
 
-    .sort-slot {
-      width: 104px;
-      height: 104px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
+    .sort-slot { width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; }
     .sort-item {
-      width: 92px;
-      height: 92px;
+      width: 94px;
+      height: 94px;
       cursor: grab;
       touch-action: none;
       z-index: 25;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
 
-    .sort-item.dragging {
-      transition: none;
-      cursor: grabbing;
-      z-index: 70;
-    }
+    .sort-item.dragging { transition: none; cursor: grabbing; z-index: 70; }
 
-    .sort-baskets {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-
+    .sort-baskets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
     .basket-wrap {
       position: relative;
-      height: 168px;
+      height: 176px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -376,172 +386,103 @@
       border: 1.5px solid var(--line);
     }
 
-    .basket-wrap.over {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .basket-hint {
-      position: absolute;
-      top: 8px;
-      width: 38px;
-      height: 38px;
-      opacity: 0.72;
-      pointer-events: none;
-    }
-
-    .basket-box {
-      position: relative;
-      width: 136px;
-      height: 104px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
+    .basket-wrap.over { border-color: var(--accent); background: var(--accent-soft); }
+    .basket-hint { position: absolute; top: 8px; width: 40px; height: 40px; opacity: 0.72; pointer-events: none; }
+    .basket-box { position: relative; width: 146px; height: 110px; display: flex; align-items: flex-end; justify-content: center; }
     .basket-contents {
       position: absolute;
-      bottom: 44px;
-      left: 6px;
-      right: 6px;
+      bottom: 46px;
+      left: 8px;
+      right: 8px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      gap: 2px;
       z-index: 10;
       pointer-events: none;
     }
+    .basket-contents img { width: 60px; height: 60px; object-fit: contain; }
+    .basket-img { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 15; pointer-events: none; }
 
-    .basket-contents img {
-      width: 54px;
-      height: 54px;
-      object-fit: contain;
+    /* 5. Большой — маленький (полочки по размеру) */
+    .size-layout { display: flex; flex-direction: column; gap: 22px; }
+    .size-pool, .size-shelves {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: end;
+      justify-items: center;
     }
 
-    .basket-img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      position: relative;
-      z-index: 15;
-      pointer-events: none;
-    }
-
-    /* 5. Большой — маленький (сериация) */
-    .size-row {
+    .size-piece {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      min-height: 156px;
+      cursor: grab;
+      touch-action: none;
+      padding: 8px;
+      border-radius: 16px;
+      border: 1.5px dashed transparent;
+    }
+
+    .size-piece.dragging { cursor: grabbing; z-index: 50; }
+    .size-piece.used { opacity: 0.18; pointer-events: none; }
+
+    .size-shelf {
+      width: 100%;
+      min-height: 166px;
+      border-radius: 18px;
+      border: 2px dashed var(--line);
+      background: var(--paper);
+      display: flex;
       align-items: flex-end;
       justify-content: center;
-      gap: 18px;
-      min-height: 220px;
-      padding: 18px;
-      background: var(--paper);
-      border-radius: 18px;
-      border: 1px solid var(--line);
+      padding: 12px;
     }
 
-    .size-slot {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      padding: 10px;
-      border-radius: 16px;
-      border: 2px dashed transparent;
-      transition: border-color 0.2s, transform 0.2s;
-    }
+    .size-shelf.over { border-color: var(--accent); background: var(--accent-soft); }
+    .size-shelf.done { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
 
-    .size-slot.ok {
-      border-style: solid;
-      border-color: var(--ok);
-      background: #e8f1e9;
-    }
-
-    /* 6. Меловая доска */
-    .chalk-stage {
-      position: relative;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 6px solid #8a6448;
-      background: var(--chalk-bg);
-      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
-    }
-
-    .chalk-stage:fullscreen {
-      border-radius: 0;
-      border-width: 0;
-    }
-
-    .chalk-swatch {
-      width: 24px;
-      height: 24px;
+    /* 6. Пальчики (кнопка-бегунок по треку) */
+    .finger-wrap { position: relative; border-radius: 18px; overflow: hidden; border: 1.5px solid var(--line); background: var(--paper); }
+    .finger-wrap canvas { display: block; width: 100%; height: 340px; touch-action: none; }
+    .finger-knob {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
       border-radius: 999px;
-      border: 2px solid var(--line);
-      cursor: pointer;
-      padding: 0;
-    }
-
-    .chalk-swatch.active {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    /* 7. Песочница */
-    .sand-stage {
-      position: relative;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 6px solid #b59268;
-      background: var(--sand-bg);
-      box-shadow: inset 0 0 36px rgba(120, 86, 48, 0.28);
-    }
-
-    /* 8. Пальчики */
-    .trace-stage {
-      position: relative;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1.5px solid var(--line);
-      background: var(--paper);
-    }
-
-    /* 9. Дождь */
-    .rain-stage {
-      position: relative;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1.5px solid #2b3740;
-      background: linear-gradient(180deg, #32404a 0%, #4b5d69 100%);
-    }
-
-    .draw-canvas {
-      display: block;
-      width: 100%;
-      height: 380px;
+      background: var(--accent);
+      border: 4px solid #fff;
+      box-shadow: 0 6px 18px rgba(61, 52, 45, 0.25);
       touch-action: none;
-      cursor: crosshair;
+      cursor: grab;
     }
+    .finger-knob.active { cursor: grabbing; transform: scale(1.08); background: var(--ok); }
 
-    .chalk-stage:fullscreen .draw-canvas {
-      height: 100vh;
-    }
-
-    .status-note {
-      margin-top: 14px;
-      font-size: 14px;
-      color: var(--muted);
-      min-height: 20px;
-    }
+    /* 7–8. Меловая доска и Песочница */
+    .chalk-stage { border-radius: 18px; overflow: hidden; border: 6px solid #8a6448; background: var(--chalk-bg); }
+    .chalk-stage:fullscreen { border: 0; border-radius: 0; }
+    .chalk-swatch { width: 24px; height: 24px; border-radius: 999px; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+    .chalk-swatch.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sand-stage { border-radius: 18px; overflow: hidden; border: 6px solid #b59268; background: var(--sand-bg); }
+    .draw-canvas { display: block; width: 100%; height: 360px; touch-action: none; cursor: crosshair; }
+    .chalk-stage:fullscreen .draw-canvas { height: 100vh; }
   </style>
 </head>
 <body>
   <div class="app">
+    <!-- Компактное окно дождя наверху -->
+    <div class="rain-strip" id="rainStrip">
+      <canvas id="rainCanvas"></canvas>
+      <span class="rain-label">Окно дождя</span>
+      <button class="rain-btn" id="rainSoundBtn">Звук дождя</button>
+    </div>
+
     <header class="topbar">
       <div class="title-wrap">
         <h1>Тихая мастерская</h1>
-        <p>Спокойные игры для малышей — без лишнего шума</p>
       </div>
       <nav class="nav" id="mainNav">
         <button class="nav-btn active" data-game="connect">Соединения</button>
@@ -549,10 +490,9 @@
         <button class="nav-btn" data-game="shadows">Тени</button>
         <button class="nav-btn" data-game="sort">Корзины</button>
         <button class="nav-btn" data-game="size">Большой — маленький</button>
-        <button class="nav-btn" data-game="chalk">Меловая доска</button>
+        <button class="nav-btn" data-game="finger">Пальчики</button>
+        <button class="nav-btn" data-game="chalk">Доска</button>
         <button class="nav-btn" data-game="sand">Песочница</button>
-        <button class="nav-btn" data-game="trace">Пальчики</button>
-        <button class="nav-btn" data-game="rain">Дождь</button>
       </nav>
     </header>
 
@@ -616,135 +556,259 @@
       { id: 'umbrella', img: 'umbrella', shadow: 'umbrella_shadow' }
     ];
 
-    const SORT_ROUNDS = [
-      { label: 'Фрукты', items: ['apple', 'pear', 'orange'] },
-      { label: 'Овощи', items: ['cabbage', 'cucumber', 'tomato'] },
-      { label: 'Фрукты 2', items: ['apple', 'banana', 'pear'] }
+    /* Строгая очередь по 2 корзины: пока обе не заполнены, посторонние не выходят */
+    const SORT_QUEUE = [
+      ['banana', 'orange'],
+      ['apple', 'pear'],
+      ['cucumber', 'tomato']
     ];
 
     const SIZE_SETS = [
-      { id: 'bucket', label: 'Ведёрки', sizes: [155, 122, 92] },
-      { id: 'cloud', label: 'Облака', sizes: [155, 120, 88] },
-      { id: 'pyramid', label: 'Пирамидка', sizes: [165, 130, 96] }
+      { id: 'bucket', scales: [138, 106, 78] },
+      { id: 'cloud', scales: [138, 104, 76] },
+      { id: 'pyramid', scales: [146, 112, 82] }
     ];
 
     const panel = document.getElementById('gamePanel');
-    let sortRoundIdx = 0;
+    let sortQueueIdx = 0;
     let sizeSetIdx = 0;
-    let tracePatternIdx = 0;
-    let rainCleanup = null;
+    let fingerIdx = 0;
+    let viewCleanup = null;
 
-    function assetSrc(key) {
-      return ASSET_MAP[key] || '';
+    /* Верхнее окно дождя */
+    (function initTopRain() {
+      const strip = document.getElementById('rainStrip');
+      const canvas = document.getElementById('rainCanvas');
+      const ctx = canvas.getContext('2d');
+      const btn = document.getElementById('rainSoundBtn');
+      let w = 300, h = 54, audioCtx = null;
+
+      function resize() {
+        const r = strip.getBoundingClientRect();
+        w = Math.max(1, r.width);
+        h = Math.max(1, r.height);
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      new ResizeObserver(resize).observe(strip);
+
+      const drops = Array.from({ length: 28 }, () => ({
+        x: Math.random() * 900,
+        y: Math.random() * 54,
+        len: 8 + Math.random() * 10,
+        speed: 3 + Math.random() * 3
+      }));
+      const ripples = [];
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(225,240,248,0.5)';
+        ctx.lineWidth = 1.6;
+        drops.forEach(d => {
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - 1, d.y + d.len);
+          ctx.stroke();
+          d.y += d.speed;
+          if (d.y > h) { d.y = -12; d.x = Math.random() * w; }
+        });
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          ctx.strokeStyle = `rgba(235,245,250,${rp.a})`;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+          rp.r += 1.2;
+          rp.a -= 0.04;
+          if (rp.a <= 0) ripples.splice(i, 1);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      strip.addEventListener('pointerdown', e => {
+        if (e.target === btn) return;
+        const r = strip.getBoundingClientRect();
+        ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 4, a: 0.8 });
+      });
+
+      btn.addEventListener('click', () => {
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+          btn.classList.remove('on');
+          return;
+        }
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 850;
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.07;
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start();
+        btn.classList.add('on');
+      });
+    })();
+
+    function rectsOverlap(a, b) {
+      return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
     }
 
-    function createFallbackBadge(label) {
-      const div = document.createElement('div');
-      div.textContent = label;
-      div.style.cssText =
-        'padding:8px 10px;border-radius:12px;background:#ead7c8;color:#3d342d;font-size:12px;font-weight:600;';
-      return div;
+    function pulseCelebrate(el) {
+      el.classList.remove('celebrate');
+      void el.offsetWidth;
+      el.classList.add('celebrate');
     }
 
-    function createSprite(key, className = 'sprite', alt = '') {
+    function pulseNudge(el) {
+      el.classList.remove('nudge');
+      void el.offsetWidth;
+      el.classList.add('nudge');
+    }
+
+    function createSprite(key, className = 'sprite') {
       const img = document.createElement('img');
       img.className = `sprite ${className}`;
-      img.alt = alt || key;
+      img.alt = key;
       img.draggable = false;
-      const src = assetSrc(key);
-      if (src) {
-        img.src = src;
-        img.onerror = () => {
-          img.replaceWith(createFallbackBadge(key));
-        };
-        return img;
-      }
-      return createFallbackBadge(key);
+      img.src = ASSET_MAP[key] || '';
+      img.onerror = () => {
+        const badge = document.createElement('div');
+        badge.textContent = key;
+        badge.style.cssText = 'padding:6px 10px;border-radius:10px;background:#ead7c8;font-size:12px;font-weight:600;';
+        img.replaceWith(badge);
+      };
+      return img;
     }
 
     function setGame(game) {
-      if (rainCleanup) {
-        rainCleanup();
-        rainCleanup = null;
-      }
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.game === game);
-      });
+      if (viewCleanup) { viewCleanup(); viewCleanup = null; }
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.game === game));
       if (game === 'connect') renderConnect();
-      if (game === 'halves') renderHalves();
+      if (game === 'halves') renderHalvesLine();
       if (game === 'shadows') renderShadows();
       if (game === 'sort') renderSort();
       if (game === 'size') renderSize();
+      if (game === 'finger') renderFinger();
       if (game === 'chalk') renderChalk();
       if (game === 'sand') renderSand();
-      if (game === 'trace') renderTrace();
-      if (game === 'rain') renderRain();
     }
 
     document.getElementById('mainNav').addEventListener('click', e => {
       const btn = e.target.closest('.nav-btn');
-      if (!btn) return;
-      setGame(btn.dataset.game);
+      if (btn) setGame(btn.dataset.game);
     });
 
     /* 1. Соединения */
     function renderConnect() {
       const leftPairs = CONNECT_PAIRS.slice(0, 4);
       const rightOrder = [...leftPairs].sort(() => Math.random() - 0.5);
-
       panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Соединения</h2>
-          <button class="chip-btn" id="resetConnect">Перемешать</button>
-        </div>
+        <div class="panel-head"><h2>Соединения</h2><button class="chip-btn" id="resetConnect">Перемешать</button></div>
         <div class="connect-board" id="connectBoard">
           <svg class="connect-svg" id="connectSvg"></svg>
           <div class="connect-col" id="leftCol"></div>
           <div class="connect-col" id="rightCol"></div>
-        </div>
-        <div class="status-note" id="connectNote">Нажми на предмет слева и найди пару справа.</div>
-      `;
+        </div>`;
 
+      const board = document.getElementById('connectBoard');
       const leftCol = document.getElementById('leftCol');
       const rightCol = document.getElementById('rightCol');
       const svg = document.getElementById('connectSvg');
-      const note = document.getElementById('connectNote');
-
-      let selectedLeft = null;
+      let selectedLeft = null, dragLine = null;
       const matched = new Set();
 
+      function lineEl(x1, y1, x2, y2, color, dash = '') {
+        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+        l.setAttribute('stroke', color); l.setAttribute('stroke-width', '5'); l.setAttribute('stroke-linecap', 'round');
+        if (dash) l.setAttribute('stroke-dasharray', dash);
+        return l;
+      }
+
       function drawLines() {
-        const boardRect = document.getElementById('connectBoard').getBoundingClientRect();
+        const br = board.getBoundingClientRect();
         svg.innerHTML = '';
-        matched.forEach(pairId => {
-          const a = leftCol.querySelector(`[data-pair="${pairId}"]`);
-          const b = rightCol.querySelector(`[data-pair="${pairId}"]`);
+        matched.forEach(id => {
+          const a = leftCol.querySelector(`[data-pair="${id}"]`);
+          const b = rightCol.querySelector(`[data-pair="${id}"]`);
           if (!a || !b) return;
-          const ra = a.getBoundingClientRect();
-          const rb = b.getBoundingClientRect();
-          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          line.setAttribute('x1', ra.right - boardRect.left);
-          line.setAttribute('y1', ra.top + ra.height / 2 - boardRect.top);
-          line.setAttribute('x2', rb.left - boardRect.left);
-          line.setAttribute('y2', rb.top + rb.height / 2 - boardRect.top);
-          line.setAttribute('stroke', '#6f8f72');
-          line.setAttribute('stroke-width', '5');
-          line.setAttribute('stroke-linecap', 'round');
-          svg.appendChild(line);
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          svg.appendChild(lineEl(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
         });
+        if (dragLine) svg.appendChild(lineEl(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
+      }
+
+      function tryMatch(pairId, rightCard) {
+        if (!selectedLeft || matched.has(pairId)) return;
+        if (selectedLeft.idx === pairId) {
+          matched.add(pairId);
+          selectedLeft.el.classList.remove('selected');
+          selectedLeft.el.classList.add('matched');
+          rightCard.classList.add('matched');
+          pulseCelebrate(selectedLeft.el);
+          pulseCelebrate(rightCard);
+          selectedLeft = null; dragLine = null;
+          drawLines();
+        } else {
+          pulseNudge(rightCard);
+        }
       }
 
       leftPairs.forEach(([lKey], idx) => {
+        const pairId = String(idx);
         const card = document.createElement('div');
         card.className = 'connect-card';
-        card.dataset.pair = String(idx);
-        card.appendChild(createSprite(lKey, '', lKey));
-        card.addEventListener('click', () => {
-          if (matched.has(String(idx))) return;
+        card.dataset.pair = pairId;
+        card.appendChild(createSprite(lKey));
+        card.addEventListener('pointerdown', e => {
+          if (matched.has(pairId)) return;
           leftCol.querySelectorAll('.connect-card').forEach(c => c.classList.remove('selected'));
           card.classList.add('selected');
-          selectedLeft = { idx: String(idx), el: card };
+          selectedLeft = { idx: pairId, el: card };
+          card.setPointerCapture(e.pointerId);
+          const br = board.getBoundingClientRect(), r = card.getBoundingClientRect();
+          dragLine = { x1: r.right - br.left, y1: r.top + r.height / 2 - br.top, x2: e.clientX - br.left, y2: e.clientY - br.top };
+          drawLines();
         });
+        card.addEventListener('pointermove', e => {
+          if (!dragLine || !selectedLeft || selectedLeft.idx !== pairId) return;
+          const br = board.getBoundingClientRect();
+          dragLine.x2 = e.clientX - br.left; dragLine.y2 = e.clientY - br.top;
+          rightCol.querySelectorAll('.connect-card').forEach(rc => {
+            const rr = rc.getBoundingClientRect();
+            rc.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
+          });
+          drawLines();
+        });
+        const endDrag = e => {
+          if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId);
+          let hit = null;
+          rightCol.querySelectorAll('.connect-card').forEach(rc => {
+            rc.classList.remove('hover-target');
+            const rr = rc.getBoundingClientRect();
+            if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rc;
+          });
+          dragLine = null;
+          if (hit) tryMatch(hit.dataset.pair, hit);
+          else drawLines();
+        };
+        card.addEventListener('pointerup', endDrag);
+        card.addEventListener('pointercancel', endDrag);
         leftCol.appendChild(card);
       });
 
@@ -753,758 +817,547 @@
         const card = document.createElement('div');
         card.className = 'connect-card';
         card.dataset.pair = realIdx;
-        card.appendChild(createSprite(rKey, '', rKey));
-        card.addEventListener('click', () => {
-          if (!selectedLeft || matched.has(realIdx)) return;
-          if (selectedLeft.idx === realIdx) {
-            matched.add(realIdx);
-            selectedLeft.el.classList.remove('selected');
-            selectedLeft.el.classList.add('matched');
-            card.classList.add('matched');
-            selectedLeft = null;
-            drawLines();
-            if (matched.size === leftPairs.length) {
-              note.textContent = 'Все пары соединены.';
-            }
-          } else {
-            note.textContent = 'Попробуй другую пару.';
-          }
-        });
+        card.appendChild(createSprite(rKey));
+        card.addEventListener('click', () => tryMatch(realIdx, card));
         rightCol.appendChild(card);
       });
 
-      window.addEventListener('resize', drawLines, { once: true });
+      const ro = new ResizeObserver(drawLines);
+      ro.observe(board);
       document.getElementById('resetConnect').onclick = renderConnect;
+      viewCleanup = () => ro.disconnect();
     }
 
-    /* 2. Половинки */
-    function renderHalves() {
+    /* 2. Половинки (разбросанные ряды + удержание линии) */
+    function renderHalvesLine() {
+      const items = HALVES_ITEMS.slice(0, 3);
+      const rightOrder = [...items].sort(() => Math.random() - 0.5);
       panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Половинки</h2>
-          <button class="chip-btn" id="resetHalves">Сбросить</button>
-        </div>
-        <div class="halves-grid" id="halvesGrid"></div>
-        <div class="status-note">Нажми на левую и правую половинку одного предмета, чтобы они соединились.</div>
-      `;
+        <div class="panel-head"><h2>Половинки</h2><button class="chip-btn" id="resetHalves">Заново</button></div>
+        <div class="halves-line-board" id="halvesBoard">
+          <svg class="connect-svg" id="halvesSvg"></svg>
+        </div>`;
 
-      const grid = document.getElementById('halvesGrid');
-      let picked = null;
+      const board = document.getElementById('halvesBoard');
+      const svg = document.getElementById('halvesSvg');
+      const solved = new Set();
+      let activeLeft = null, dragLine = null;
 
-      HALVES_ITEMS.forEach(key => {
-        const card = document.createElement('div');
-        card.className = 'half-card';
+      function makeCrop(key, side) {
+        const crop = document.createElement('div');
+        crop.className = `half-crop ${side}`;
+        crop.appendChild(createSprite(key));
+        return crop;
+      }
 
-        const stage = document.createElement('div');
-        stage.className = 'half-stage';
+      function lineEl(x1, y1, x2, y2, color, dash = '') {
+        const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+        l.setAttribute('stroke', color); l.setAttribute('stroke-width', '5'); l.setAttribute('stroke-linecap', 'round');
+        if (dash) l.setAttribute('stroke-dasharray', dash);
+        return l;
+      }
 
-        const left = document.createElement('div');
-        left.className = 'half-piece left';
-        left.appendChild(createSprite(key, '', key));
+      function drawLines() {
+        const br = board.getBoundingClientRect();
+        svg.innerHTML = '';
+        solved.forEach(key => {
+          const a = board.querySelector(`[data-side="left"][data-key="${key}"]`);
+          const b = board.querySelector(`[data-side="right"][data-key="${key}"]`);
+          if (!a || !b) return;
+          const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+          svg.appendChild(lineEl(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
+        });
+        if (dragLine) svg.appendChild(lineEl(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
+      }
 
-        const right = document.createElement('div');
-        right.className = 'half-piece right';
-        right.appendChild(createSprite(key, '', key));
+      for (let i = 0; i < items.length; i++) {
+        const lKey = items[i];
+        const rKey = rightOrder[i];
 
-        function handlePick(side, el) {
-          if (stage.classList.contains('solved')) return;
-          if (!picked) {
-            picked = { key, side, el, stage };
-            el.classList.add('picked');
-            return;
+        const leftSlot = document.createElement('div');
+        leftSlot.className = 'half-slot';
+        leftSlot.dataset.side = 'left';
+        leftSlot.dataset.key = lKey;
+        leftSlot.appendChild(makeCrop(lKey, 'left'));
+
+        const rightSlot = document.createElement('div');
+        rightSlot.className = 'half-slot';
+        rightSlot.dataset.side = 'right';
+        rightSlot.dataset.key = rKey;
+        rightSlot.appendChild(makeCrop(rKey, 'right'));
+
+        leftSlot.addEventListener('pointerdown', e => {
+          if (solved.has(lKey)) return;
+          board.querySelectorAll('.half-slot.active').forEach(s => s.classList.remove('active'));
+          leftSlot.classList.add('active');
+          activeLeft = { key: lKey, el: leftSlot };
+          leftSlot.setPointerCapture(e.pointerId);
+          const br = board.getBoundingClientRect(), r = leftSlot.getBoundingClientRect();
+          dragLine = { x1: r.right - br.left, y1: r.top + r.height / 2 - br.top, x2: e.clientX - br.left, y2: e.clientY - br.top };
+          drawLines();
+        });
+
+        leftSlot.addEventListener('pointermove', e => {
+          if (!dragLine || !activeLeft || activeLeft.key !== lKey) return;
+          const br = board.getBoundingClientRect();
+          dragLine.x2 = e.clientX - br.left; dragLine.y2 = e.clientY - br.top;
+          board.querySelectorAll('.half-slot[data-side="right"]').forEach(rs => {
+            const rr = rs.getBoundingClientRect();
+            rs.classList.toggle('hover-target', e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom);
+          });
+          drawLines();
+        });
+
+        const endDrag = e => {
+          if (leftSlot.hasPointerCapture(e.pointerId)) leftSlot.releasePointerCapture(e.pointerId);
+          let hit = null;
+          board.querySelectorAll('.half-slot[data-side="right"]').forEach(rs => {
+            rs.classList.remove('hover-target');
+            const rr = rs.getBoundingClientRect();
+            if (e.clientX >= rr.left && e.clientX <= rr.right && e.clientY >= rr.top && e.clientY <= rr.bottom) hit = rs;
+          });
+          dragLine = null;
+          if (hit && hit.dataset.key === lKey) {
+            solved.add(lKey);
+            leftSlot.classList.remove('active');
+            leftSlot.classList.add('solved');
+            hit.classList.add('solved');
+            pulseCelebrate(leftSlot);
+            pulseCelebrate(hit);
+          } else if (hit) {
+            pulseNudge(hit);
           }
-          if (picked.key === key && picked.side !== side) {
-            picked.el.classList.remove('picked');
-            stage.classList.add('solved');
-            picked = null;
-          } else {
-            picked.el.classList.remove('picked');
-            picked = null;
-          }
-        }
+          activeLeft = null;
+          drawLines();
+        };
 
-        left.addEventListener('click', () => handlePick('left', left));
-        right.addEventListener('click', () => handlePick('right', right));
+        leftSlot.addEventListener('pointerup', endDrag);
+        leftSlot.addEventListener('pointercancel', endDrag);
 
-        stage.append(left, right);
-        card.appendChild(stage);
-        grid.appendChild(card);
-      });
+        board.append(leftSlot, rightSlot);
+      }
 
-      document.getElementById('resetHalves').onclick = renderHalves;
+      const ro = new ResizeObserver(drawLines);
+      ro.observe(board);
+      document.getElementById('resetHalves').onclick = renderHalvesLine;
+      viewCleanup = () => ro.disconnect();
     }
 
     /* 3. Тени */
     function renderShadows() {
+      const items = [...SHADOW_ITEMS].sort(() => Math.random() - 0.5);
       panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Тени</h2>
-          <button class="chip-btn" id="resetShadows">Заново</button>
-        </div>
+        <div class="panel-head"><h2>Тени</h2><button class="chip-btn" id="resetShadows">Заново</button></div>
         <div class="shadows-wrap">
           <div class="shadows-row" id="shadowDrags"></div>
           <div class="shadows-row" id="shadowTargets"></div>
-        </div>
-        <div class="status-note" id="shadowNote">Перетащи предмет в подходящий силуэт.</div>
-      `;
+        </div>`;
 
       const dragsRow = document.getElementById('shadowDrags');
       const targetsRow = document.getElementById('shadowTargets');
-      const note = document.getElementById('shadowNote');
-      let doneCount = 0;
 
-      SHADOW_ITEMS.forEach(item => {
+      items.forEach(item => {
         const target = document.createElement('div');
         target.className = 'shadow-target';
         target.dataset.id = item.id;
-        target.appendChild(createSprite(item.shadow, 'silhouette', item.id));
+        target.appendChild(createSprite(item.shadow, 'silhouette'));
         targetsRow.appendChild(target);
 
-        const drag = createSprite(item.img, 'draggable-item', item.id);
-        drag.dataset.id = item.id;
+        const drag = createSprite(item.img, 'draggable-item');
+        let sx = 0, sy = 0, active = false;
 
-        let startX = 0, startY = 0, active = false;
         drag.addEventListener('pointerdown', e => {
           if (drag.dataset.done) return;
-          active = true;
-          startX = e.clientX;
-          startY = e.clientY;
+          active = true; sx = e.clientX; sy = e.clientY;
           drag.classList.add('dragging');
           drag.setPointerCapture(e.pointerId);
         });
-
         drag.addEventListener('pointermove', e => {
           if (!active) return;
-          drag.style.transform = `translate(${e.clientX - startX}px, ${e.clientY - startY}px) scale(1.06)`;
-        });
-
-        drag.addEventListener('pointerup', e => {
-          if (!active) return;
-          active = false;
-          drag.classList.remove('dragging');
-          drag.releasePointerCapture(e.pointerId);
-
-          const rect = drag.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-
-          let hit = null;
+          drag.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px) scale(1.06)`;
+          const r = drag.getBoundingClientRect();
           targetsRow.querySelectorAll('.shadow-target').forEach(t => {
-            const tr = t.getBoundingClientRect();
-            if (cx >= tr.left && cx <= tr.right && cy >= tr.top && cy <= tr.bottom && t.dataset.id === item.id) {
-              hit = t;
+            t.classList.toggle('over', !t.classList.contains('done') && rectsOverlap(r, t.getBoundingClientRect()));
+          });
+        });
+        const end = e => {
+          if (!active) return; active = false;
+          drag.classList.remove('dragging');
+          if (drag.hasPointerCapture(e.pointerId)) drag.releasePointerCapture(e.pointerId);
+          const r = drag.getBoundingClientRect();
+          let hit = null, wrong = null;
+          targetsRow.querySelectorAll('.shadow-target').forEach(t => {
+            t.classList.remove('over');
+            if (!t.classList.contains('done') && rectsOverlap(r, t.getBoundingClientRect())) {
+              if (t.dataset.id === item.id) hit = t; else wrong = t;
             }
           });
-
-          if (hit) {
-            drag.dataset.done = '1';
-            drag.style.opacity = '0';
-            drag.style.pointerEvents = 'none';
-            hit.classList.add('done');
-            hit.innerHTML = '';
-            hit.appendChild(createSprite(item.img, '', item.id));
-            doneCount++;
-            if (doneCount === SHADOW_ITEMS.length) {
-              note.textContent = 'Все предметы на своих местах.';
-            }
+          if (hit && e.type !== 'pointercancel') {
+            drag.dataset.done = '1'; drag.style.opacity = '0'; drag.style.pointerEvents = 'none';
+            hit.classList.add('done'); hit.innerHTML = ''; hit.appendChild(createSprite(item.img));
+            pulseCelebrate(hit);
           } else {
-            drag.style.transform = 'translate(0, 0) scale(1)';
+            drag.style.transform = 'translate(0,0) scale(1)';
+            if (wrong) pulseNudge(wrong);
           }
-        });
-
+        };
+        drag.addEventListener('pointerup', end);
+        drag.addEventListener('pointercancel', end);
         dragsRow.appendChild(drag);
       });
 
       document.getElementById('resetShadows').onclick = renderShadows;
     }
 
-    /* 4. Сортировка по корзинам */
+    /* 4. Корзины (строго 2 корзины на раунд) */
     function renderSort() {
-      const round = SORT_ROUNDS[sortRoundIdx % SORT_ROUNDS.length];
+      const pair = SORT_QUEUE[sortQueueIdx % SORT_QUEUE.length];
       panel.innerHTML = `
         <div class="panel-head">
-          <h2>Сортировка по корзинам — ${round.label}</h2>
+          <h2>Корзины</h2>
           <div class="sub-controls">
-            <button class="chip-btn" id="nextSortRound">Следующий набор</button>
+            <button class="chip-btn primary" id="nextSortBtn" style="display:none">Дальше</button>
           </div>
         </div>
-        <div class="sort-stage" id="sortStage">
+        <div class="sort-stage">
           <div class="sort-pool" id="sortPool"></div>
           <div class="sort-baskets" id="sortBaskets"></div>
-        </div>
-        <div class="status-note" id="sortNote">Потяни предмет пальцем вниз в свою корзину.</div>
-      `;
+        </div>`;
 
       const pool = document.getElementById('sortPool');
       const baskets = document.getElementById('sortBaskets');
-      const note = document.getElementById('sortNote');
-      let placed = 0;
+      const nextBtn = document.getElementById('nextSortBtn');
+      let done = 0;
 
-      round.items.forEach(key => {
+      [...pair].sort(() => Math.random() - 0.5).forEach(key => {
         const slot = document.createElement('div');
         slot.className = 'sort-slot';
-
-        const item = createSprite(key, 'sort-item', key);
-        item.dataset.key = key;
-
-        let startX = 0, startY = 0, active = false;
+        const item = createSprite(key, 'sort-item');
+        let sx = 0, sy = 0, active = false;
 
         item.addEventListener('pointerdown', e => {
           if (item.dataset.done) return;
-          active = true;
-          startX = e.clientX;
-          startY = e.clientY;
+          active = true; sx = e.clientX; sy = e.clientY;
           item.classList.add('dragging');
           item.setPointerCapture(e.pointerId);
         });
-
         item.addEventListener('pointermove', e => {
           if (!active) return;
-          const dx = e.clientX - startX;
-          const dy = e.clientY - startY;
-          item.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
-
-          const rect = item.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-
+          item.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px) scale(1.06)`;
+          const r = item.getBoundingClientRect();
           baskets.querySelectorAll('.basket-wrap').forEach(b => {
-            const br = b.getBoundingClientRect();
-            const isOver = cx >= br.left && cx <= br.right && cy >= br.top && cy <= br.bottom;
-            b.classList.toggle('over', isOver && b.dataset.accept === key);
+            b.classList.toggle('over', b.dataset.accept === key && rectsOverlap(r, b.getBoundingClientRect()));
           });
         });
-
-        item.addEventListener('pointerup', e => {
-          if (!active) return;
-          active = false;
+        const end = e => {
+          if (!active) return; active = false;
           item.classList.remove('dragging');
-          item.releasePointerCapture(e.pointerId);
-
-          const rect = item.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-
-          let matched = null;
+          if (item.hasPointerCapture(e.pointerId)) item.releasePointerCapture(e.pointerId);
+          const r = item.getBoundingClientRect();
+          let hit = null, wrong = null;
           baskets.querySelectorAll('.basket-wrap').forEach(b => {
             b.classList.remove('over');
-            const br = b.getBoundingClientRect();
-            if (cx >= br.left && cx <= br.right && cy >= br.top && cy <= br.bottom && b.dataset.accept === key) {
-              matched = b;
+            if (rectsOverlap(r, b.getBoundingClientRect())) {
+              if (b.dataset.accept === key) hit = b; else wrong = b;
             }
           });
-
-          if (matched) {
-            item.dataset.done = '1';
-            item.style.opacity = '0';
-            item.style.pointerEvents = 'none';
-            const inside = matched.querySelector('.basket-contents');
-            inside.appendChild(createSprite(key, '', key));
-            placed++;
-            if (placed === round.items.length) {
-              note.textContent = 'Корзины собраны.';
-              setTimeout(() => {
-                sortRoundIdx++;
-                renderSort();
-              }, 900);
-            }
+          if (hit && e.type !== 'pointercancel') {
+            item.dataset.done = '1'; item.style.opacity = '0'; item.style.pointerEvents = 'none';
+            hit.querySelector('.basket-contents').appendChild(createSprite(key));
+            pulseCelebrate(hit);
+            done++;
+            if (done === pair.length) nextBtn.style.display = 'inline-block';
           } else {
-            item.style.transform = 'translate(0, 0) scale(1)';
+            item.style.transform = 'translate(0,0) scale(1)';
+            if (wrong) pulseNudge(wrong);
           }
-        });
-
+        };
+        item.addEventListener('pointerup', end);
+        item.addEventListener('pointercancel', end);
         slot.appendChild(item);
         pool.appendChild(slot);
+      });
 
+      pair.forEach(key => {
         const wrap = document.createElement('div');
         wrap.className = 'basket-wrap';
         wrap.dataset.accept = key;
-
-        const hint = createSprite(key, 'basket-hint', '');
+        const hint = createSprite(key, 'basket-hint');
         const box = document.createElement('div');
         box.className = 'basket-box';
-
         const contents = document.createElement('div');
         contents.className = 'basket-contents';
-
-        const basketImg = createSprite('basket', 'basket-img', 'Корзина');
-
+        const basketImg = createSprite('basket', 'basket-img');
         box.append(contents, basketImg);
         wrap.append(hint, box);
         baskets.appendChild(wrap);
       });
 
-      document.getElementById('nextSortRound').onclick = () => {
-        sortRoundIdx++;
-        renderSort();
-      };
+      nextBtn.onclick = () => { sortQueueIdx++; renderSort(); };
     }
 
-    /* 5. Большой — маленький (сериация) */
+    /* 5. Большой — маленький (полочки по размеру) */
     function renderSize() {
-      const current = SIZE_SETS[sizeSetIdx % SIZE_SETS.length];
-      const order = [...current.sizes].sort((a, b) => b - a);
-      const shuffled = [...current.sizes].sort(() => Math.random() - 0.5);
+      const set = SIZE_SETS[sizeSetIdx % SIZE_SETS.length];
+      const sorted = [...set.scales].sort((a, b) => b - a);
+      const shuffled = [...set.scales].sort(() => Math.random() - 0.5);
 
       panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Большой — маленький: ${current.label}</h2>
-          <div class="sub-controls">
-            <button class="chip-btn" id="nextSizeSet">Другой предмет</button>
-          </div>
-        </div>
-        <div class="size-row" id="sizeRow"></div>
-        <div class="status-note" id="sizeNote">Нажимай по порядку от самого большого к самому маленькому.</div>
-      `;
+        <div class="panel-head"><h2>Большой — маленький</h2><button class="chip-btn" id="nextSizeBtn">Другой набор</button></div>
+        <div class="size-layout">
+          <div class="size-pool" id="sizePool"></div>
+          <div class="size-shelves" id="sizeShelves"></div>
+        </div>`;
 
-      const row = document.getElementById('sizeRow');
-      const note = document.getElementById('sizeNote');
-      let step = 0;
+      const pool = document.getElementById('sizePool');
+      const shelves = document.getElementById('sizeShelves');
 
       shuffled.forEach(px => {
-        const slot = document.createElement('div');
-        slot.className = 'size-slot';
-        const img = createSprite(current.id, '', current.label);
-        img.style.width = `${px}px`;
-        img.style.height = `${px}px`;
-        slot.appendChild(img);
+        const piece = document.createElement('div');
+        piece.className = 'size-piece';
+        const img = createSprite(set.id);
+        img.style.maxWidth = `${px}px`; img.style.maxHeight = `${px}px`; img.style.width = 'auto'; img.style.height = 'auto';
+        piece.appendChild(img);
 
-        slot.addEventListener('click', () => {
-          if (slot.classList.contains('ok')) return;
-          if (px === order[step]) {
-            slot.classList.add('ok');
-            step++;
-            if (step === order.length) {
-              note.textContent = 'Отлично, порядок собран.';
-            }
-          } else {
-            note.textContent = 'Попробуй выбрать самый большой из оставшихся.';
-          }
+        let sx = 0, sy = 0, active = false;
+        piece.addEventListener('pointerdown', e => {
+          active = true; sx = e.clientX; sy = e.clientY;
+          piece.classList.add('dragging'); piece.setPointerCapture(e.pointerId);
         });
-
-        row.appendChild(slot);
+        piece.addEventListener('pointermove', e => {
+          if (!active) return;
+          piece.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px)`;
+          const r = piece.getBoundingClientRect();
+          shelves.querySelectorAll('.size-shelf').forEach(sh => {
+            sh.classList.toggle('over', !sh.classList.contains('done') && rectsOverlap(r, sh.getBoundingClientRect()));
+          });
+        });
+        const end = e => {
+          if (!active) return; active = false;
+          piece.classList.remove('dragging');
+          if (piece.hasPointerCapture(e.pointerId)) piece.releasePointerCapture(e.pointerId);
+          const r = piece.getBoundingClientRect();
+          let hit = null, wrong = null;
+          shelves.querySelectorAll('.size-shelf').forEach(sh => {
+            sh.classList.remove('over');
+            if (!sh.classList.contains('done') && rectsOverlap(r, sh.getBoundingClientRect())) {
+              if (Number(sh.dataset.size) === px) hit = sh; else wrong = sh;
+            }
+          });
+          if (hit && e.type !== 'pointercancel') {
+            piece.classList.add('used'); piece.style.transform = '';
+            const placed = createSprite(set.id);
+            placed.style.maxWidth = `${px}px`; placed.style.maxHeight = `${px}px`; placed.style.width = 'auto'; placed.style.height = 'auto';
+            hit.appendChild(placed); hit.classList.add('done'); pulseCelebrate(hit);
+          } else {
+            piece.style.transform = '';
+            if (wrong) pulseNudge(wrong);
+          }
+        };
+        piece.addEventListener('pointerup', end);
+        piece.addEventListener('pointercancel', end);
+        pool.appendChild(piece);
       });
 
-      document.getElementById('nextSizeSet').onclick = () => {
-        sizeSetIdx++;
-        renderSize();
-      };
+      sorted.forEach(px => {
+        const shelf = document.createElement('div');
+        shelf.className = 'size-shelf';
+        shelf.dataset.size = String(px);
+        const guide = createSprite(set.id);
+        guide.style.maxWidth = `${px}px`; guide.style.maxHeight = `${px}px`; guide.style.width = 'auto'; guide.style.height = 'auto';
+        guide.style.opacity = '0.18';
+        shelf.appendChild(guide);
+        shelves.appendChild(shelf);
+      });
+
+      document.getElementById('nextSizeBtn').onclick = () => { sizeSetIdx++; renderSize(); };
     }
 
-    /* 6. Меловая доска */
+    /* 6. Пальчики (кнопка-бегунок, которую зажимаешь и ведёшь) */
+    function renderFinger() {
+      panel.innerHTML = `
+        <div class="panel-head"><h2>Пальчики</h2><button class="chip-btn" id="nextFingerBtn">Другая линия</button></div>
+        <div class="finger-wrap" id="fingerWrap">
+          <canvas id="fingerCanvas"></canvas>
+          <div class="finger-knob" id="fingerKnob"></div>
+        </div>`;
+
+      const wrap = document.getElementById('fingerWrap');
+      const canvas = document.getElementById('fingerCanvas');
+      const knob = document.getElementById('fingerKnob');
+      const ctx = canvas.getContext('2d');
+      let pts = [], progress = 0, dragging = false;
+
+      function buildTrack() {
+        const r = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(r.width * dpr));
+        canvas.height = Math.max(1, Math.floor(r.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const w = r.width, h = r.height;
+        pts = [];
+        for (let i = 0; i <= 120; i++) {
+          const t = i / 120;
+          const x = w * (0.1 + 0.8 * t);
+          const y = fingerIdx % 2 === 0
+            ? h * (0.52 + 0.22 * Math.sin(t * Math.PI * 2.5))
+            : h * (0.72 - 0.44 * Math.abs(Math.sin(t * Math.PI * 2)));
+          pts.push({ x, y });
+        }
+        drawTrack();
+      }
+
+      function drawTrack() {
+        const r = canvas.getBoundingClientRect();
+        ctx.clearRect(0, 0, r.width, r.height);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#d8cbb8'; ctx.lineWidth = 22;
+        ctx.beginPath();
+        pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        ctx.stroke();
+
+        const maxIdx = Math.floor(progress * (pts.length - 1));
+        ctx.strokeStyle = '#6f8f72'; ctx.lineWidth = 22;
+        ctx.beginPath();
+        for (let i = 0; i <= maxIdx; i++) {
+          const p = pts[i];
+          i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+        }
+        ctx.stroke();
+
+        const cur = pts[maxIdx] || { x: 40, y: 160 };
+        knob.style.left = `${cur.x}px`;
+        knob.style.top = `${cur.y}px`;
+      }
+
+      buildTrack();
+      const ro = new ResizeObserver(buildTrack);
+      ro.observe(canvas);
+
+      knob.addEventListener('pointerdown', e => {
+        dragging = true; knob.classList.add('active'); knob.setPointerCapture(e.pointerId);
+      });
+      knob.addEventListener('pointermove', e => {
+        if (!dragging || !pts.length) return;
+        const r = canvas.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        let bestIdx = Math.floor(progress * (pts.length - 1)), bestDist = Infinity;
+        for (let i = bestIdx; i < Math.min(pts.length, bestIdx + 24); i++) {
+          const d = Math.hypot(pts[i].x - x, pts[i].y - y);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        progress = bestIdx / (pts.length - 1);
+        drawTrack();
+        if (progress >= 0.98) pulseCelebrate(wrap);
+      });
+      const stopKnob = e => {
+        if (!dragging) return; dragging = false; knob.classList.remove('active');
+        if (knob.hasPointerCapture(e.pointerId)) knob.releasePointerCapture(e.pointerId);
+      };
+      knob.addEventListener('pointerup', stopKnob);
+      knob.addEventListener('pointercancel', stopKnob);
+
+      document.getElementById('nextFingerBtn').onclick = () => { fingerIdx++; renderFinger(); };
+      viewCleanup = () => ro.disconnect();
+    }
+
+    /* 7. Меловая доска */
     function renderChalk() {
       panel.innerHTML = `
         <div class="panel-head">
           <h2>Меловая доска</h2>
           <div class="sub-controls">
-            <button class="chalk-swatch active" data-color="#f4efe6" style="background:#f4efe6" title="Белый мел"></button>
-            <button class="chalk-swatch" data-color="#f0c97d" style="background:#f0c97d" title="Тёплый жёлтый"></button>
-            <button class="chalk-swatch" data-color="#a8c6b8" style="background:#a8c6b8" title="Мятный"></button>
-            <button class="chalk-swatch" data-color="#e39d86" style="background:#e39d86" title="Терракотовый"></button>
-            <button class="chip-btn" id="chalkSizeBtn">Толще</button>
-            <button class="chip-btn" id="chalkClearBtn">Стереть</button>
-            <button class="chip-btn" id="chalkFullBtn">На весь экран</button>
+            <button class="chalk-swatch active" data-color="#f4efe6" style="background:#f4efe6"></button>
+            <button class="chalk-swatch" data-color="#f0c97d" style="background:#f0c97d"></button>
+            <button class="chalk-swatch" data-color="#a8c6b8" style="background:#a8c6b8"></button>
+            <button class="chip-btn" id="chalkClear">Стереть</button>
+            <button class="chip-btn" id="chalkFull">На весь экран</button>
           </div>
         </div>
-        <div class="chalk-stage" id="chalkStage">
-          <canvas class="draw-canvas" id="chalkCanvas"></canvas>
-        </div>
-        <div class="status-note">Рисуй пальцем или стилусом.</div>
-      `;
+        <div class="chalk-stage" id="chalkStage"><canvas class="draw-canvas" id="chalkCanvas"></canvas></div>`;
 
-      const stage = document.getElementById('chalkStage');
-      const canvas = document.getElementById('chalkCanvas');
-      const ctx = canvas.getContext('2d');
-      let color = '#f4efe6';
-      let lineWidth = 7;
-      let drawing = false;
-      let last = null;
+      const stage = document.getElementById('chalkStage'), canvas = document.getElementById('chalkCanvas'), ctx = canvas.getContext('2d');
+      let color = '#f4efe6', drawing = false, last = null;
 
-      function resizeCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        const prev = document.createElement('canvas');
-        prev.width = canvas.width;
-        prev.height = canvas.height;
+      function resize() {
+        const r = canvas.getBoundingClientRect();
+        const prev = document.createElement('canvas'); prev.width = canvas.width; prev.height = canvas.height;
         prev.getContext('2d').drawImage(canvas, 0, 0);
-
         const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        if (prev.width > 1 && prev.height > 1) {
-          ctx.drawImage(prev, 0, 0, rect.width, rect.height);
-        }
+        canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (prev.width > 1) ctx.drawImage(prev, 0, 0, r.width, r.height);
       }
+      resize();
+      const ro = new ResizeObserver(resize); ro.observe(canvas);
+      document.addEventListener('fullscreenchange', resize);
 
-      resizeCanvas();
+      panel.querySelectorAll('.chalk-swatch').forEach(b => b.addEventListener('click', () => {
+        panel.querySelectorAll('.chalk-swatch').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); color = b.dataset.color;
+      }));
+      document.getElementById('chalkClear').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+      document.getElementById('chalkFull').onclick = () => {
+        if (!document.fullscreenElement && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+        else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      };
 
-      panel.querySelectorAll('.chalk-swatch').forEach(btn => {
-        btn.addEventListener('click', () => {
-          panel.querySelectorAll('.chalk-swatch').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          color = btn.dataset.color;
-        });
-      });
-
-      const sizeBtn = document.getElementById('chalkSizeBtn');
-      sizeBtn.addEventListener('click', () => {
-        lineWidth = lineWidth === 7 ? 14 : 7;
-        sizeBtn.textContent = lineWidth === 7 ? 'Толще' : 'Тоньше';
-      });
-
-      document.getElementById('chalkClearBtn').addEventListener('click', () => {
-        const rect = canvas.getBoundingClientRect();
-        ctx.clearRect(0, 0, rect.width, rect.height);
-      });
-
-      document.getElementById('chalkFullBtn').addEventListener('click', () => {
-        if (!document.fullscreenElement && stage.requestFullscreen) {
-          stage.requestFullscreen().catch(() => {});
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      });
-
-      function pos(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      }
-
-      canvas.addEventListener('pointerdown', e => {
-        drawing = true;
-        last = pos(e);
-        canvas.setPointerCapture(e.pointerId);
-      });
-
+      const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      canvas.addEventListener('pointerdown', e => { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); });
       canvas.addEventListener('pointermove', e => {
-        if (!drawing || !last) return;
-        const p = pos(e);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lineWidth;
-        ctx.globalAlpha = 0.88;
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        last = p;
+        if (!drawing || !last) return; const p = pos(e);
+        ctx.strokeStyle = color; ctx.lineWidth = 8; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
       });
-
-      function stopDraw(e) {
-        if (!drawing) return;
-        drawing = false;
-        last = null;
-        if (e && canvas.hasPointerCapture(e.pointerId)) {
-          canvas.releasePointerCapture(e.pointerId);
-        }
-      }
-
-      canvas.addEventListener('pointerup', stopDraw);
-      canvas.addEventListener('pointercancel', stopDraw);
-      document.addEventListener('fullscreenchange', resizeCanvas, { once: true });
+      const stop = e => { drawing = false; last = null; if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      viewCleanup = () => { ro.disconnect(); document.removeEventListener('fullscreenchange', resize); };
     }
 
-    /* 7. Песочница */
+    /* 8. Песочница */
     function renderSand() {
       panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Песочница</h2>
-          <div class="sub-controls">
-            <button class="chip-btn" id="sandSmoothBtn">Разровнять</button>
-          </div>
-        </div>
-        <div class="sand-stage">
-          <canvas class="draw-canvas" id="sandCanvas"></canvas>
-        </div>
-        <div class="status-note">Веди пальцем по песку — остаётся мягкая бороздка с тенью.</div>
-      `;
+        <div class="panel-head"><h2>Песочница</h2><button class="chip-btn" id="sandSmooth">Разровнять</button></div>
+        <div class="sand-stage"><canvas class="draw-canvas" id="sandCanvas"></canvas></div>`;
 
-      const canvas = document.getElementById('sandCanvas');
-      const ctx = canvas.getContext('2d');
-      let drawing = false;
-      let last = null;
+      const canvas = document.getElementById('sandCanvas'), ctx = canvas.getContext('2d');
+      let drawing = false, last = null;
 
-      function paintSandBase() {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const grad = ctx.createLinearGradient(0, 0, 0, rect.height);
-        grad.addColorStop(0, '#edd9b9');
-        grad.addColorStop(1, '#dfc296');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, rect.width, rect.height);
-
-        for (let i = 0; i < 900; i++) {
-          const x = Math.random() * rect.width;
-          const y = Math.random() * rect.height;
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(130,96,56,0.12)' : 'rgba(255,248,233,0.16)';
-          ctx.fillRect(x, y, 2, 2);
-        }
-      }
-
-      paintSandBase();
-
-      document.getElementById('sandSmoothBtn').addEventListener('click', paintSandBase);
-
-      function pos(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      }
-
-      canvas.addEventListener('pointerdown', e => {
-        drawing = true;
-        last = pos(e);
-        canvas.setPointerCapture(e.pointerId);
-      });
-
-      canvas.addEventListener('pointermove', e => {
-        if (!drawing || !last) return;
-        const p = pos(e);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        ctx.strokeStyle = 'rgba(128, 92, 52, 0.35)';
-        ctx.lineWidth = 24;
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y + 3);
-        ctx.lineTo(p.x, p.y + 3);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(255, 245, 224, 0.42)';
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y - 4);
-        ctx.lineTo(p.x, p.y - 4);
-        ctx.stroke();
-
-        last = p;
-      });
-
-      function stopDraw(e) {
-        if (!drawing) return;
-        drawing = false;
-        last = null;
-        if (e && canvas.hasPointerCapture(e.pointerId)) {
-          canvas.releasePointerCapture(e.pointerId);
-        }
-      }
-
-      canvas.addEventListener('pointerup', stopDraw);
-      canvas.addEventListener('pointercancel', stopDraw);
-    }
-
-    /* 8. Пальчики */
-    function renderTrace() {
-      const patterns = [
-        { title: 'Волна', draw: (ctx, w, h) => {
-          ctx.moveTo(w * 0.1, h * 0.55);
-          ctx.bezierCurveTo(w * 0.28, h * 0.2, w * 0.42, h * 0.9, w * 0.6, h * 0.5);
-          ctx.bezierCurveTo(w * 0.75, h * 0.2, w * 0.85, h * 0.75, w * 0.92, h * 0.52);
-        }},
-        { title: 'Горка', draw: (ctx, w, h) => {
-          ctx.moveTo(w * 0.12, h * 0.78);
-          ctx.lineTo(w * 0.38, h * 0.28);
-          ctx.lineTo(w * 0.62, h * 0.78);
-          ctx.lineTo(w * 0.88, h * 0.28);
-        }},
-        { title: 'Петля', draw: (ctx, w, h) => {
-          ctx.arc(w * 0.5, h * 0.52, Math.min(w, h) * 0.28, 0, Math.PI * 2);
-        }}
-      ];
-
-      const current = patterns[tracePatternIdx % patterns.length];
-      panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Пальчики — ${current.title}</h2>
-          <div class="sub-controls">
-            <button class="chip-btn" id="nextTraceBtn">Другая линия</button>
-            <button class="chip-btn" id="clearTraceBtn">Стереть след</button>
-          </div>
-        </div>
-        <div class="trace-stage">
-          <canvas class="draw-canvas" id="traceCanvas"></canvas>
-        </div>
-        <div class="status-note">Проведи пальцем по пунктирной дорожке.</div>
-      `;
-
-      const canvas = document.getElementById('traceCanvas');
-      const ctx = canvas.getContext('2d');
-      let drawing = false;
-      let last = null;
-
-      function drawGuide() {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        ctx.save();
-        ctx.setLineDash([12, 12]);
-        ctx.strokeStyle = '#c8b8a4';
-        ctx.lineWidth = 10;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        current.draw(ctx, rect.width, rect.height);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      drawGuide();
-
-      document.getElementById('nextTraceBtn').addEventListener('click', () => {
-        tracePatternIdx++;
-        renderTrace();
-      });
-
-      document.getElementById('clearTraceBtn').addEventListener('click', drawGuide);
-
-      function pos(e) {
-        const rect = canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      }
-
-      canvas.addEventListener('pointerdown', e => {
-        drawing = true;
-        last = pos(e);
-        canvas.setPointerCapture(e.pointerId);
-      });
-
-      canvas.addEventListener('pointermove', e => {
-        if (!drawing || !last) return;
-        const p = pos(e);
-        ctx.strokeStyle = '#6f8f72';
-        ctx.lineWidth = 12;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(last.x, last.y);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-        last = p;
-      });
-
-      function stopDraw(e) {
-        if (!drawing) return;
-        drawing = false;
-        last = null;
-        if (e && canvas.hasPointerCapture(e.pointerId)) {
-          canvas.releasePointerCapture(e.pointerId);
-        }
-      }
-
-      canvas.addEventListener('pointerup', stopDraw);
-      canvas.addEventListener('pointercancel', stopDraw);
-    }
-
-    /* 9. Дождь */
-    function renderRain() {
-      panel.innerHTML = `
-        <div class="panel-head">
-          <h2>Дождь</h2>
-          <div class="sub-controls">
-            <button class="chip-btn" id="rainSoundBtn">Включить звук</button>
-          </div>
-        </div>
-        <div class="rain-stage">
-          <canvas class="draw-canvas" id="rainCanvas"></canvas>
-        </div>
-        <div class="status-note">Смотри на капли или нажми по стеклу, чтобы пустить круги.</div>
-      `;
-
-      const canvas = document.getElementById('rainCanvas');
-      const ctx = canvas.getContext('2d');
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const drops = Array.from({ length: 48 }, () => ({
-        x: Math.random() * rect.width,
-        y: Math.random() * rect.height,
-        len: 12 + Math.random() * 18,
-        speed: 3.5 + Math.random() * 4.5
-      }));
-      const ripples = [];
-      let rafId = 0;
-      let audioCtx = null;
-
-      function tick() {
-        ctx.clearRect(0, 0, rect.width, rect.height);
-        ctx.strokeStyle = 'rgba(225, 240, 248, 0.55)';
-        ctx.lineWidth = 2;
-        drops.forEach(d => {
-          ctx.beginPath();
-          ctx.moveTo(d.x, d.y);
-          ctx.lineTo(d.x - 1.5, d.y + d.len);
-          ctx.stroke();
-          d.y += d.speed;
-          d.x -= 0.4;
-          if (d.y > rect.height) {
-            d.y = -20;
-            d.x = Math.random() * rect.width;
-          }
-        });
-
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const r = ripples[i];
-          ctx.strokeStyle = `rgba(235, 245, 250, ${r.alpha})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-          ctx.stroke();
-          r.radius += 1.6;
-          r.alpha -= 0.025;
-          if (r.alpha <= 0) ripples.splice(i, 1);
-        }
-
-        rafId = requestAnimationFrame(tick);
-      }
-      rafId = requestAnimationFrame(tick);
-
-      canvas.addEventListener('pointerdown', e => {
+      function paintBase(keep) {
         const r = canvas.getBoundingClientRect();
-        ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, radius: 6, alpha: 0.85 });
-      });
-
-      const soundBtn = document.getElementById('rainSoundBtn');
-      soundBtn.addEventListener('click', () => {
-        if (audioCtx) {
-          audioCtx.close().catch(() => {});
-          audioCtx = null;
-          soundBtn.textContent = 'Включить звук';
-          return;
+        const prev = document.createElement('canvas'); prev.width = canvas.width; prev.height = canvas.height;
+        prev.getContext('2d').drawImage(canvas, 0, 0);
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(r.width * dpr)); canvas.height = Math.max(1, Math.floor(r.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const grad = ctx.createLinearGradient(0, 0, 0, r.height);
+        grad.addColorStop(0, '#edd9b9'); grad.addColorStop(1, '#dfc296');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, r.width, r.height);
+        for (let i = 0; i < 800; i++) {
+          ctx.fillStyle = i % 2 ? 'rgba(130,96,56,0.12)' : 'rgba(255,248,233,0.16)';
+          ctx.fillRect(Math.random() * r.width, Math.random() * r.height, 2, 2);
         }
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        audioCtx = new Ctx();
-        const bufferSize = audioCtx.sampleRate * 2;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buffer;
-        noise.loop = true;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 900;
-        const gain = audioCtx.createGain();
-        gain.gain.value = 0.08;
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
-        noise.start();
-        soundBtn.textContent = 'Выключить звук';
-      });
+        if (keep && prev.width > 1) ctx.drawImage(prev, 0, 0, r.width, r.height);
+      }
+      paintBase(false);
+      const ro = new ResizeObserver(() => paintBase(true)); ro.observe(canvas);
+      document.getElementById('sandSmooth').onclick = () => paintBase(false);
 
-      rainCleanup = () => {
-        cancelAnimationFrame(rafId);
-        if (audioCtx) audioCtx.close().catch(() => {});
-      };
+      const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      canvas.addEventListener('pointerdown', e => { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointermove', e => {
+        if (!drawing || !last) return; const p = pos(e);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(128,92,52,0.35)'; ctx.lineWidth = 24;
+        ctx.beginPath(); ctx.moveTo(last.x, last.y + 3); ctx.lineTo(p.x, p.y + 3); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,245,224,0.42)'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(last.x, last.y - 4); ctx.lineTo(p.x, p.y - 4); ctx.stroke();
+        last = p;
+      });
+      const stop = e => { drawing = false; last = null; if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      viewCleanup = () => ro.disconnect();
     }
 
     setGame('connect');
