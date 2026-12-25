@@ -327,10 +327,10 @@
 
     @keyframes celebrate {
       0% { transform: scale(1); }
-      45% { transform: scale(1.06); }
+      45% { transform: scale(1.05); }
       100% { transform: scale(1); }
     }
-    .celebrate { animation: celebrate 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+    .celebrate { animation: celebrate 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
 
     @keyframes softFade {
       0% { opacity: 1; }
@@ -396,7 +396,7 @@
     }
     .connect-card img { width: 62px; height: 62px; }
     .connect-card.selected, .connect-card.hover-target { border-color: var(--accent); background: var(--accent-soft); }
-    .connect-card.matched { border-color: var(--ok); background: var(--ok-soft); }
+    .connect-card.matched { border-color: var(--line); background: var(--paper); }
     .connect-svg {
       position: absolute;
       inset: 0;
@@ -429,7 +429,7 @@
       touch-action: none;
     }
     .half-slot.active, .half-slot.hover-target { border-color: var(--accent); background: var(--accent-soft); }
-    .half-slot.solved { border-color: var(--ok); background: var(--ok-soft); }
+    .half-slot.solved { border-color: var(--line); background: var(--paper); }
     .half-crop { width: 74px; height: 78px; overflow: hidden; position: relative; pointer-events: none; border-radius: 8px; }
     .half-crop img { position: absolute; top: 0; width: 148px; height: 78px; max-width: none; }
     .half-crop.left { clip-path: inset(0 6px 0 0); }
@@ -438,7 +438,7 @@
     .half-crop.right img { left: -74px; }
     .half-whole { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
 
-    /* 3. Тени: чистые серые силуэты без пунктирных коробок и без раздувания после совпадения */
+    /* 3. Тени: чистые серые силуэты без рамок и без зелёных плашек */
     .shadows-wrap { display: flex; flex-direction: column; gap: 32px; }
     .shadows-row {
       display: grid;
@@ -462,8 +462,8 @@
       justify-content: center;
       overflow: hidden;
     }
-    .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.28); }
-    .shadow-target.done { border-color: var(--ok); background: var(--ok-soft); }
+    .shadow-target.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.22); }
+    .shadow-target.done { border-color: transparent; background: transparent; }
     .shadow-target img.silhouette {
       width: 96px;
       height: 96px;
@@ -509,8 +509,8 @@
       border: 2px dashed transparent;
       overflow: visible;
     }
-    .basket-wrap.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.35); }
-    .basket-wrap.done { border-color: var(--ok); background: rgba(111, 143, 114, 0.14); }
+    .basket-wrap.over { border-color: var(--accent); background: rgba(234, 215, 200, 0.25); }
+    .basket-wrap.done { border-color: transparent; background: transparent; }
     .basket-box {
       position: relative;
       width: 100%;
@@ -606,8 +606,8 @@
       min-width: 0;
     }
     .size-shelf-section:last-child { border-right: 0; }
-    .size-shelf-section.over { background: rgba(234, 215, 200, 0.55); }
-    .size-shelf-section.done { background: rgba(111, 143, 114, 0.18); }
+    .size-shelf-section.over { background: rgba(234, 215, 200, 0.45); }
+    .size-shelf-section.done { background: transparent; }
 
     .finger-wrap {
       position: relative;
@@ -918,10 +918,37 @@
         ['apple_split', 'cup_split', 'house_split']
       ];
 
-      const SHADOW_ITEMS = [
-        { id: 'boat', img: 'boat', shadow: 'boat_shadow' },
-        { id: 'tree', img: 'tree', shadow: 'tree_shadow' },
-        { id: 'umbrella', img: 'umbrella', shadow: 'umbrella_shadow' }
+      const SHADOW_SETS = [
+        [
+          { id: 'boat', img: 'boat', shadow: 'boat_shadow' },
+          { id: 'tree', img: 'tree', shadow: 'tree_shadow' },
+          { id: 'umbrella', img: 'umbrella', shadow: 'umbrella_shadow' }
+        ],
+        [
+          { id: 'orange', img: 'orange', shadow: 'orange' },
+          { id: 'banana', img: 'banana', shadow: 'banana' },
+          { id: 'apple', img: 'apple', shadow: 'apple' }
+        ],
+        [
+          { id: 'pear', img: 'pear', shadow: 'pear' },
+          { id: 'cucumber', img: 'cucumber', shadow: 'cucumber' },
+          { id: 'tomato', img: 'tomato', shadow: 'tomato' }
+        ],
+        [
+          { id: 'key', img: 'key', shadow: 'key' },
+          { id: 'lock', img: 'lock', shadow: 'lock' },
+          { id: 'cup', img: 'cup', shadow: 'cup' }
+        ],
+        [
+          { id: 'hat', img: 'hat', shadow: 'hat' },
+          { id: 'scarf', img: 'scarf', shadow: 'scarf' },
+          { id: 'spoon', img: 'spoon', shadow: 'spoon' }
+        ],
+        [
+          { id: 'pyramid', img: 'pyramid', shadow: 'pyramid' },
+          { id: 'bucket', img: 'bucket', shadow: 'bucket' },
+          { id: 'cloud', img: 'cloud', shadow: 'cloud' }
+        ]
       ];
 
       const SORT_QUEUE = [
@@ -960,6 +987,7 @@
         hiddenGames: [],
         connectIdx: 0,
         halvesIdx: 0,
+        shadowSetIdx: 0,
         sortQueueIdx: 0,
         sizeSetIdx: 0,
         fingerIdx: 0
@@ -1485,7 +1513,7 @@
         document.body.classList.toggle('no-hints', !e.target.checked);
       });
       document.getElementById('resetProgressBtn').addEventListener('click', () => {
-        saveState({ connectIdx: 0, halvesIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0 });
+        saveState({ connectIdx: 0, halvesIdx: 0, shadowSetIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0 });
         closeAdultModal();
         if (currentView !== 'home') openView(currentView);
       });
@@ -1611,7 +1639,7 @@
             if (!a || !b) return;
             const ra = a.getBoundingClientRect();
             const rb = b.getBoundingClientRect();
-            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#6f8f72'));
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + rb.height / 2 - br.top, '#7a6d62'));
           });
           if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
         };
@@ -1753,7 +1781,7 @@
             if (!a || !b) return;
             const ra = a.getBoundingClientRect();
             const rb = b.getBoundingClientRect();
-            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + ra.height / 2 - br.top, '#6f8f72'));
+            svg.appendChild(createSvgLine(ra.right - br.left, ra.top + ra.height / 2 - br.top, rb.left - br.left, rb.top + ra.height / 2 - br.top, '#7a6d62'));
           });
           if (dragLine) svg.appendChild(createSvgLine(dragLine.x1, dragLine.y1, dragLine.x2, dragLine.y2, '#c77b58', '8 6'));
         };
@@ -1842,6 +1870,9 @@
       }
 
       function renderShadows(panel, progressSlot) {
+        const setIdx = state.shadowSetIdx % SHADOW_SETS.length;
+        const setItems = SHADOW_SETS[setIdx];
+
         const shuffleDifferent = arr => {
           if (arr.length < 2) return [...arr];
           const base = [...arr];
@@ -1852,14 +1883,19 @@
           return out;
         };
 
-        const dragsOrder = [...SHADOW_ITEMS].sort(() => Math.random() - 0.5);
+        const dragsOrder = [...setItems].sort(() => Math.random() - 0.5);
         const targetsOrder = shuffleDifferent(dragsOrder);
-        const dots = makeProgressDots(SHADOW_ITEMS.length, 0);
+        const dots = makeProgressDots(setItems.length, 0);
         progressSlot.appendChild(dots);
         let done = 0;
 
         panel.innerHTML = `
-          <div class="panel-head"><button class="chip-btn" id="resetShadows">Заново</button></div>
+          <div class="panel-head">
+            <div class="sub-controls">
+              <button class="chip-btn" id="nextShadowSetBtn">Другой набор</button>
+              <button class="chip-btn" id="resetShadows">Заново</button>
+            </div>
+          </div>
           <div class="shadows-wrap">
             <div class="shadows-row" id="shadowDrags"></div>
             <div class="shadows-row" id="shadowTargets"></div>
@@ -1912,7 +1948,7 @@
                 doneImg.style.cssText = 'width:96px;height:96px;max-width:96px;max-height:96px;object-fit:contain;';
                 hit.appendChild(doneImg);
                 done++;
-                updateProgressDots(dots, SHADOW_ITEMS.length, done);
+                updateProgressDots(dots, setItems.length, done);
                 pulseCelebrate(hit, true);
               } else if (wrong) {
                 softReturn(wrong);
@@ -1924,6 +1960,10 @@
           dragsRow.appendChild(slot);
         });
 
+        panel.querySelector('#nextShadowSetBtn').addEventListener('click', () => {
+          saveState({ shadowSetIdx: (setIdx + 1) % SHADOW_SETS.length });
+          openView('shadows');
+        });
         panel.querySelector('#resetShadows').addEventListener('click', () => openView('shadows'));
         viewCleanup = () => cancels.forEach(fn => fn());
       }
