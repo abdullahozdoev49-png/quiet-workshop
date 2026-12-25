@@ -61,8 +61,35 @@
     .app {
       max-width: 960px;
       margin: 0 auto;
-      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(14px + var(--safe-left));
     }
+
+    /* Постоянное солнечное «Окно дождя» сверху */
+    .rain-strip {
+      position: relative;
+      height: 58px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid #d9c49e;
+      background: linear-gradient(135deg, #d7e9f2 0%, #eef5f7 52%, #f7e6c4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px 0 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(120, 102, 74, 0.12);
+    }
+    .rain-strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .rain-strip-left { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; }
+    .rain-sun { width: 22px; height: 22px; border-radius: 999px; background: radial-gradient(circle, #ffe49e 35%, #f2be63 100%); box-shadow: 0 0 12px rgba(242, 190, 99, 0.7); }
+    .rain-strip-label { font-size: 13px; font-weight: 700; color: #3d342d; }
+    .rain-strip-btn {
+      position: relative; z-index: 2; min-height: 44px; padding: 0 14px;
+      border-radius: 999px; border: 1.5px solid rgba(61, 52, 45, 0.16);
+      background: rgba(252, 249, 242, 0.88); color: #3d342d;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .rain-strip-btn.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 
     /* Шапка главного экрана */
     .home-header {
@@ -412,10 +439,12 @@
     }
     .half-slot.active, .half-slot.hover-target { border-color: var(--accent); background: var(--accent-soft); }
     .half-slot.solved { border-color: var(--ok); background: var(--ok-soft); }
-    .half-crop { width: 70px; height: 78px; overflow: hidden; position: relative; pointer-events: none; }
-    .half-crop img { position: absolute; top: 0; width: 140px; height: 78px; max-width: none; }
+    .half-crop { width: 74px; height: 78px; overflow: hidden; position: relative; pointer-events: none; border-radius: 8px; }
+    .half-crop img { position: absolute; top: 0; width: 148px; height: 78px; max-width: none; }
+    .half-crop.left { clip-path: inset(0 6px 0 0); }
     .half-crop.left img { left: 0; }
-    .half-crop.right img { left: -70px; }
+    .half-crop.right { clip-path: inset(0 0 0 6px); }
+    .half-crop.right img { left: -74px; }
     .half-whole { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
 
     /* 3. Тени */
@@ -643,26 +672,24 @@
       pointer-events: none;
     }
     .floating-toolbar {
-      position: absolute;
-      left: 10px;
-      right: 10px;
-      bottom: 10px;
+      position: relative;
       z-index: 20;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 6px;
       padding: 8px 10px;
-      border-radius: 18px;
-      background: rgba(252, 249, 242, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(61, 52, 45, 0.14);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+      background: rgba(252, 249, 242, 0.94);
+      border-top: 1.5px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .floating-toolbar::-webkit-scrollbar { display: none; }
     .floating-toolbar.collapsed .tool-group { display: none; }
-    .tool-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+    .tool-group { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+    .chalk-swatch { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px; }
+    .floating-toolbar .chip-btn { min-height: 44px; min-width: 44px; padding: 0 10px; flex-shrink: 0; }
     .chalk-swatch {
       width: 44px;
       height: 44px;
@@ -1034,15 +1061,46 @@
           const osc = c.createOscillator();
           const gain = c.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(soft ? 190 : 260, now);
-          osc.frequency.exponentialRampToValueAtTime(soft ? 110 : 140, now + 0.045);
+          osc.frequency.setValueAtTime(soft ? 165 : 220, now);
+          osc.frequency.exponentialRampToValueAtTime(soft ? 95 : 125, now + 0.055);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.setTargetAtTime(soft ? 0.05 : 0.08, now, 0.004);
-          gain.gain.setTargetAtTime(0.0001, now + 0.025, 0.02);
+          gain.gain.setTargetAtTime(soft ? 0.025 : 0.04, now, 0.006);
+          gain.gain.setTargetAtTime(0.0001, now + 0.025, 0.025);
           osc.connect(gain);
           gain.connect(c.destination);
           osc.start(now);
-          osc.stop(now + 0.1);
+          osc.stop(now + 0.11);
+        }
+
+        let lastRustleTime = 0;
+        function playSurfaceRustle(kind = 'sand') {
+          if (state.muted) return;
+          const c = ensureCtx();
+          if (!c) return;
+          const tMs = performance.now();
+          if (tMs - lastRustleTime < 90) return;
+          lastRustleTime = tMs;
+          const len = Math.floor(c.sampleRate * 0.06);
+          const buf = c.createBuffer(1, len, c.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+
+          const srcNode = c.createBufferSource();
+          srcNode.buffer = buf;
+
+          const filter = c.createBiquadFilter();
+          filter.type = kind === 'chalk' ? 'highpass' : 'bandpass';
+          filter.frequency.value = kind === 'chalk' ? 1900 : 1250;
+          filter.Q.value = kind === 'chalk' ? 0.7 : 1.1;
+
+          const gain = c.createGain();
+          gain.gain.setValueAtTime(kind === 'chalk' ? 0.014 : 0.02, c.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.058);
+
+          srcNode.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+          srcNode.start();
         }
 
         function startRain() {
@@ -1057,20 +1115,21 @@
           rainNode.loop = true;
 
           rainFilter = c.createBiquadFilter();
-          rainFilter.type = 'lowpass';
-          rainFilter.frequency.value = 780;
+          rainFilter.type = 'bandpass';
+          rainFilter.frequency.value = 620;
+          rainFilter.Q.value = 0.55;
 
           lfoOsc = c.createOscillator();
           const lfoGain = c.createGain();
-          lfoOsc.frequency.value = 0.08;
-          lfoGain.gain.value = 140;
+          lfoOsc.frequency.value = 0.09;
+          lfoGain.gain.value = 110;
           lfoOsc.connect(lfoGain);
           lfoGain.connect(rainFilter.frequency);
           lfoOsc.start();
 
           rainGain = c.createGain();
           rainGain.gain.setValueAtTime(0.0001, c.currentTime);
-          rainGain.gain.setTargetAtTime(Math.max(0.0001, state.rainVol * 0.16), c.currentTime, 0.25);
+          rainGain.gain.setTargetAtTime(Math.max(0.0001, state.rainVol * 0.12), c.currentTime, 0.25);
 
           rainNode.connect(rainFilter);
           rainFilter.connect(rainGain);
@@ -1100,6 +1159,7 @@
         return {
           playChime,
           playWoodClick,
+          playSurfaceRustle,
           startRain,
           stopRain,
           setRainVolume,
@@ -1471,6 +1531,11 @@
          ======================== */
       function openView(viewId) {
         cancelAllDrags();
+        document.querySelectorAll('.canvas-stage.css-fullscreen').forEach(el => el.classList.remove('css-fullscreen'));
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+        }
         if (viewCleanup) { viewCleanup(); viewCleanup = null; }
         onPauseCallbacks = [];
         currentView = viewId;
@@ -1666,6 +1731,9 @@
           card.tabIndex = 0;
           card.appendChild(createSprite(rKey));
           card.addEventListener('click', () => tryMatch(realIdx, card));
+          card.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryMatch(realIdx, card); }
+          });
           rightCol.appendChild(card);
         });
 
@@ -1790,11 +1858,13 @@
           const lKey = items[i], rKey = rightOrder[i];
           const lSlot = document.createElement('div');
           lSlot.className = 'half-slot'; lSlot.dataset.side = 'left'; lSlot.dataset.key = lKey;
+          lSlot.setAttribute('role', 'button'); lSlot.setAttribute('aria-label', `${lKey} левая половина`); lSlot.tabIndex = 0;
           lSlot.appendChild(makeCrop(lKey, 'left'));
           wireSlot(lSlot, 'left', lKey);
 
           const rSlot = document.createElement('div');
           rSlot.className = 'half-slot'; rSlot.dataset.side = 'right'; rSlot.dataset.key = rKey;
+          rSlot.setAttribute('role', 'button'); rSlot.setAttribute('aria-label', `${rKey} правая половина`); rSlot.tabIndex = 0;
           rSlot.appendChild(makeCrop(rKey, 'right'));
           wireSlot(rSlot, 'right', rKey);
 
@@ -2204,25 +2274,25 @@
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
         if (fsEl === stage) {
           (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
-          btn.textContent = 'На весь экран';
+          btn.setAttribute('aria-label', 'На весь экран');
           return;
         }
         if (isCssFull) {
           stage.classList.remove('css-fullscreen');
-          btn.textContent = 'На весь экран';
+          btn.setAttribute('aria-label', 'На весь экран');
           return;
         }
         const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
         if (req) {
           Promise.resolve(req.call(stage)).then(() => {
-            btn.textContent = 'Свернуть';
+            btn.setAttribute('aria-label', 'Свернуть');
           }).catch(() => {
             stage.classList.add('css-fullscreen');
-            btn.textContent = 'Свернуть';
+            btn.setAttribute('aria-label', 'Свернуть');
           });
         } else {
           stage.classList.add('css-fullscreen');
-          btn.textContent = 'Свернуть';
+          btn.setAttribute('aria-label', 'Свернуть');
         }
       }
 
@@ -2237,10 +2307,19 @@
             <div class="floating-toolbar" id="chalkBar">
               <div class="tool-group">
                 ${colors.map((c, i) => `<button class="chalk-swatch ${i === 0 ? 'active' : ''}" data-color="${c}" style="background:${c}" aria-label="Мелок ${i + 1}"></button>`).join('')}
-                <button class="chip-btn" id="chalkSponge">Губка</button>
-                <button class="chip-btn" id="chalkUndo">Отменить</button>
-                <button class="chip-btn hold-action" id="chalkClear"><span class="hold-fill"></span>Стереть</button>
-                <button class="chip-btn" id="chalkFull">На весь экран</button>
+                <button class="chip-btn" id="chalkSponge" aria-label="Губка">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="4" fill="#8aa3b5"/></svg>
+                </button>
+                <button class="chip-btn" id="chalkUndo" aria-label="Отменить">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6 L4 11 L9 16 V13 H14 A5 5 0 0 1 14 23 H12 V20 H14 A2 2 0 0 0 14 16 H9 Z" fill="#c77b58"/></svg>
+                </button>
+                <button class="chip-btn hold-action" id="chalkClear" aria-label="Стереть всё">
+                  <span class="hold-fill"></span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 7 H18 L17 20 H7 Z M9 4 H15 V7 H9 Z" fill="#7a6d62"/></svg>
+                </button>
+                <button class="chip-btn" id="chalkFull" aria-label="На весь экран">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15" fill="none" stroke="#3d342d" stroke-width="2.6" stroke-linecap="round"/></svg>
+                </button>
               </div>
               <button class="chip-btn" id="chalkFold" aria-label="Свернуть панель">⇄</button>
             </div>
@@ -2343,6 +2422,9 @@
           ctx.quadraticCurveTo(last.x, last.y, newMid.x, newMid.y);
           ctx.stroke();
           ctx.restore();
+          if (Math.hypot(p.x - last.x, p.y - last.y) > 10) {
+            AudioEngine.playSurfaceRustle('chalk');
+          }
           last = p; mid = newMid;
         });
         const stop = e => {
@@ -2365,14 +2447,25 @@
             <canvas class="draw-canvas" id="sandDrawCanvas" style="position:relative;z-index:2;"></canvas>
             <div class="floating-toolbar" id="sandBar">
               <div class="tool-group">
-                <button class="chip-btn active" data-tool="finger">Палец</button>
-                <button class="chip-btn" data-tool="rake">Грабли</button>
-                <button class="chip-btn" data-tool="pile">Горка</button>
-                <button class="chalk-swatch active" data-sand="#edd9b9" style="background:#edd9b9" aria-label="Светлый песок"></button>
-                <button class="chalk-swatch" data-sand="#e2c598" style="background:#e2c598" aria-label="Охристый песок"></button>
-                <button class="chalk-swatch" data-sand="#c9a87c" style="background:#c9a87c" aria-label="Влажный песок"></button>
-                <button class="chip-btn hold-action" id="sandSmooth"><span class="hold-fill"></span>Разровнять</button>
-                <button class="chip-btn" id="sandFull">На весь экран</button>
+                <button class="chip-btn active" data-tool="finger" aria-label="Палец">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#c77b58"/></svg>
+                </button>
+                <button class="chip-btn" data-tool="rake" aria-label="Грабли">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="6" width="16" height="3" rx="1.5" fill="#8a6448"/><rect x="5" y="10" width="2.5" height="9" rx="1" fill="#8a6448"/><rect x="10.7" y="10" width="2.5" height="9" rx="1" fill="#8a6448"/><rect x="16.5" y="10" width="2.5" height="9" rx="1" fill="#8a6448"/></svg>
+                </button>
+                <button class="chip-btn" data-tool="pile" aria-label="Горка">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 19 Q12 5 21 19 Z" fill="#d9b48a"/></svg>
+                </button>
+                <button class="chalk-swatch active" data-sand="#edd9b9" style="background:#edd9b9" aria-label="Бежевый песок"></button>
+                <button class="chalk-swatch" data-sand="#dfb7b0" style="background:#dfb7b0" aria-label="Пыльно-розовый песок"></button>
+                <button class="chalk-swatch" data-sand="#b7ccb8" style="background:#b7ccb8" aria-label="Зелёный песок"></button>
+                <button class="chip-btn hold-action" id="sandSmooth" aria-label="Разровнять">
+                  <span class="hold-fill"></span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="10" width="16" height="4" rx="2" fill="#6f8f72"/></svg>
+                </button>
+                <button class="chip-btn" id="sandFull" aria-label="На весь экран">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15" fill="none" stroke="#3d342d" stroke-width="2.6" stroke-linecap="round"/></svg>
+                </button>
               </div>
               <button class="chip-btn" id="sandFold" aria-label="Свернуть панель">⇄</button>
             </div>
@@ -2405,6 +2498,7 @@
           }
         };
 
+        let prevDpr = Math.min(2, window.devicePixelRatio || 1);
         const resizeDraw = () => {
           const r = drawCanvas.getBoundingClientRect();
           const prev = document.createElement('canvas');
@@ -2414,7 +2508,10 @@
           drawCanvas.width = Math.max(1, Math.floor(r.width * dpr));
           drawCanvas.height = Math.max(1, Math.floor(r.height * dpr));
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          if (prev.width > 1 && prev.height > 1) ctx.drawImage(prev, 0, 0, r.width, r.height);
+          if (prev.width > 1 && prev.height > 1) {
+            ctx.drawImage(prev, 0, 0, prev.width / prevDpr, prev.height / prevDpr);
+          }
+          prevDpr = dpr;
         };
 
         paintBg();
@@ -2478,6 +2575,9 @@
               ctx.beginPath(); ctx.moveTo(last.x, last.y + off - 3); ctx.lineTo(p.x, p.y + off - 3); ctx.stroke();
             });
           }
+          if (Math.hypot(p.x - last.x, p.y - last.y) > 12) {
+            AudioEngine.playSurfaceRustle('sand');
+          }
           last = p;
         });
 
@@ -2495,16 +2595,28 @@
          ======================== */
       function renderWood(panel) {
         panel.innerHTML = `
-          <div class="panel-head">
+          <div class="canvas-stage" id="woodStageWrap" style="border-color:#c9b394;background:transparent;">
+          <div class="panel-head" style="padding:10px 12px 0;margin-bottom:8px;">
             <div class="sub-controls">
-              <button class="chip-btn" id="woodRotateBtn">Повернуть 90°</button>
-              <button class="chip-btn hold-action" id="woodClearBtn"><span class="hold-fill"></span>Очистить</button>
+              <button class="chip-btn" id="woodRotateBtn" aria-label="Повернуть">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19 8 A7 7 0 1 0 20 14" fill="none" stroke="#8a6448" stroke-width="2.4" stroke-linecap="round"/><polygon points="19,3 22,9 15,9" fill="#8a6448"/></svg>
+              </button>
+              <button class="chip-btn" id="woodTrashBtn" aria-label="Убрать выбранный кубик">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 7 H18 L17 20 H7 Z M9 4 H15 V7 H9 Z" fill="#8a6448"/></svg>
+              </button>
+              <button class="chip-btn hold-action" id="woodClearBtn" aria-label="Очистить всё">
+                <span class="hold-fill"></span>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#c77b58"/></svg>
+              </button>
+              <button class="chip-btn" id="woodFullBtn" aria-label="На весь экран">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15" fill="none" stroke="#3d342d" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </button>
             </div>
           </div>
           <div class="wood-stage" id="woodStage">
             <div class="wood-trash" id="woodTrash" aria-label="Корзина для удаления">
               <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                <path d="M5 7 H19 M9 7 V4 H15 V7 M7 7 L8 20 H16 L17 7" fill="none" stroke="#7a6d62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M6 7 H18 L17 20 H7 Z M9 4 H15 V7 H9 Z" fill="#7a6d62"/>
               </svg>
             </div>
           </div>
@@ -2521,6 +2633,7 @@
             <button class="wood-form-btn" data-shape="plank" aria-label="Палочка">
               <svg viewBox="0 0 64 28" width="52" height="26"><rect x="4" y="6" width="56" height="16" rx="4" fill="#b58352" stroke="#8a6448" stroke-width="2.5"/></svg>
             </button>
+          </div>
           </div>`;
 
         const stage = panel.querySelector('#woodStage');
@@ -2650,10 +2763,21 @@
           btn.addEventListener('click', () => spawnBlock(btn.dataset.shape));
         });
 
+        const woodWrap = panel.querySelector('#woodStageWrap');
+        const woodFullBtn = panel.querySelector('#woodFullBtn');
+        woodFullBtn.addEventListener('click', () => toggleStageFullscreen(woodWrap, woodFullBtn));
+
+        panel.querySelector('#woodTrashBtn').addEventListener('click', () => {
+          if (!selectedBlock) return;
+          selectedBlock.remove();
+          blocks = blocks.filter(b => b !== selectedBlock);
+          selectedBlock = null;
+          AudioEngine.playWoodClick(true);
+        });
+
         panel.querySelector('#woodRotateBtn').addEventListener('click', () => {
           if (!selectedBlock) return;
           const shape = selectedBlock.dataset.shape;
-          if (shape !== 'plank' && shape !== 'tri') return;
           const nextRot = ((Number(selectedBlock.dataset.rot) || 0) + 90) % 360;
           selectedBlock.dataset.rot = String(nextRot);
           const [w, h] = getDims(shape, nextRot);
@@ -2668,6 +2792,10 @@
           blocks = [];
           selectedBlock = null;
         });
+        viewCleanup = () => {
+          blocks = [];
+          selectedBlock = null;
+        };
       }
 
       /* ========================
@@ -2772,6 +2900,68 @@
           window.removeEventListener('resize', resize);
         };
       }
+
+      /* Постоянное солнечное окно дождя вверху экрана */
+      const rainStrip = document.createElement('div');
+      rainStrip.className = 'rain-strip';
+      rainStrip.innerHTML = `
+        <canvas id="topRainCanvas" aria-hidden="true"></canvas>
+        <div class="rain-strip-left">
+          <span class="rain-sun" aria-hidden="true"></span>
+          <span class="rain-strip-label">Тёплый дождь</span>
+        </div>
+        <button class="rain-strip-btn" id="topRainBtn">Включить</button>`;
+      document.body.insertBefore(rainStrip, appRoot);
+
+      (() => {
+        const c = rainStrip.querySelector('#topRainCanvas');
+        const ctx = c.getContext('2d');
+        const btn = rainStrip.querySelector('#topRainBtn');
+        let w = 320, h = 58, raf = null, paused = false;
+        const drops = Array.from({ length: 24 }, () => ({
+          x: Math.random() * 960, y: Math.random() * 58,
+          len: 7 + Math.random() * 8, speed: 1.8 + Math.random() * 1.8
+        }));
+        const resize = () => {
+          const r = rainStrip.getBoundingClientRect();
+          w = Math.max(1, r.width); h = Math.max(1, r.height);
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          c.width = Math.floor(w * dpr); c.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+        new ResizeObserver(resize).observe(rainStrip);
+        const tick = () => {
+          if (paused) return;
+          ctx.clearRect(0, 0, w, h);
+          if (!REDUCED_MOTION) {
+            ctx.strokeStyle = 'rgba(255, 250, 236, 0.72)';
+            ctx.lineWidth = 1.5;
+            drops.forEach(d => {
+              ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 1.5, d.y + d.len); ctx.stroke();
+              d.y += d.speed;
+              if (d.y > h) { d.y = -10; d.x = Math.random() * w; }
+            });
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        const sync = () => {
+          const on = AudioEngine.isRainOn();
+          btn.classList.toggle('on', on);
+          btn.textContent = on ? 'Идёт' : 'Включить';
+        };
+        btn.addEventListener('click', () => {
+          if (AudioEngine.isRainOn()) AudioEngine.stopRain();
+          else AudioEngine.startRain();
+          sync();
+        });
+        onPauseCallbacks.push(isPaused => {
+          paused = isPaused;
+          if (!paused) raf = requestAnimationFrame(tick);
+          sync();
+        });
+      })();
 
       /* Старт */
       openView('home');
