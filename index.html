@@ -448,7 +448,6 @@
     .half-crop.right img { left: -74px; }
     .half-whole { width: 78px; height: 78px; object-fit: contain; pointer-events: none; }
 
-    /* 3. Тени: чистые серые силуэты без рамок и без зелёных плашек */
     .shadows-wrap { display: flex; flex-direction: column; gap: 32px; }
     .shadows-row {
       display: grid;
@@ -906,6 +905,10 @@
         key: './key.png', lock: './lock.png', pencil: './pencil.png', paper: './notebook.png',
         cup: './cup.png', saucer: './saucer.png', sock: './sock.png', hat: './hat.png',
         scarf: './scarf.png', spoon: './spoon.png', bowl: './bowl.png',
+        chair: './chair.png', table: './table.png',
+        bed: './bed.png', pillow: './pillow.png',
+        leaf: './leaf.png', tree_new: './tree_new.png',
+        toothpaste: './toothpaste.png', toothbrush: './toothbrush.png',
         house_split: './house_split.png', ball_split: './ball_split.png',
         apple_split: './apple_split.png', cup_split: './cup_split.png',
         boat: './boat.png', boat_shadow: './boat_shadow.png',
@@ -918,6 +921,7 @@
 
       const CONNECT_ROUNDS = [
         [['key', 'lock'], ['pencil', 'paper'], ['cup', 'saucer']],
+        [['chair', 'table'], ['bed', 'pillow'], ['leaf', 'tree_new'], ['toothpaste', 'toothbrush']],
         [['sock', 'sock'], ['hat', 'scarf'], ['spoon', 'bowl']],
         [['key', 'lock'], ['hat', 'scarf'], ['cup', 'saucer']]
       ];
