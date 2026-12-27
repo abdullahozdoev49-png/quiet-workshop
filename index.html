@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f6f0e4" />
   <title>Тихая мастерская</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
       --paper: #f6f0e4;
@@ -781,7 +789,7 @@
     }
     .wood-form-btn:active { transform: scale(0.95); }
 
-    /* Паровозик: карта на максимум экрана + деревянная панель */
+    /* Паровозик 3D в стиле «Тихой мастерской» */
     .train-stage {
       position: relative;
       display: flex;
@@ -789,22 +797,79 @@
       align-items: center;
       gap: 10px;
     }
-    .train-canvas {
-      display: block;
+    .train-viewport {
+      position: relative;
       width: 100%;
-      height: auto;
-      max-height: 74dvh;
-      object-fit: contain;
+      height: min(64dvh, 580px);
+      min-height: 360px;
       border-radius: 16px;
       border: 2px solid #b69468;
-      background: #f5efe2;
-      box-shadow: inset 0 0 0 1px rgba(255, 250, 240, 0.5);
+      background: #f6f0e4;
+      box-shadow: inset 0 0 0 1px rgba(255, 250, 240, 0.55);
+      overflow: hidden;
       touch-action: none;
+    }
+    .train-viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .train-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #b69468;
+      background: rgba(252, 249, 242, 0.94);
+      color: #3d342d;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .train-toast.show { opacity: 1; }
+    .train-menu-wrap { position: relative; }
+    .train-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 164px;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1.5px solid #6b4526;
+      background: #fcf9f2;
+      box-shadow: 0 10px 24px rgba(61, 52, 45, 0.18);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 35;
+    }
+    .train-dropdown.open { display: flex; }
+    .train-track-opt {
+      border: 0;
+      background: transparent;
+      color: #3d342d;
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .train-track-opt:hover,
+    .train-track-opt.active {
+      background: #ead7c8;
+      color: #3a2414;
+      font-weight: 700;
     }
     .wood-bar {
       position: relative;
       width: 100%;
-      max-width: 720px;
+      max-width: 780px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -905,19 +970,6 @@
       font-weight: 700;
     }
     .wood-vol-popover.open { display: inline-flex; }
-    .train-debug-badge {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: rgba(61, 52, 45, 0.92);
-      color: #fcf9f2;
-      font-size: 12px;
-      z-index: 15;
-      text-align: center;
-    }
 
     .rain-full {
       position: fixed;
@@ -1039,7 +1091,10 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
     (() => {
       'use strict';
 
@@ -1062,17 +1117,7 @@
         umbrella: './umbrella.png', umbrella_shadow: './umbrella_shadow.png',
         basket: './basket.png', apple: './apple.png', pear: './pear.png', orange: './orange.png',
         banana: './banana.png', cabbage: './cabbage.png', cucumber: './cucumber.png', tomato: './tomato.png',
-        pyramid: './pyramid.png', bucket: './bucket.png', cloud: './cloud.png',
-        train_map: './map.jpg',
-        train_bridge: './bridge.png',
-        train_loco: './loco.png',
-        train_carriage: './carriage.png',
-        train_logs: './logs.png',
-        train_wheel_large: './wheel-large.png',
-        train_wheel_small: './wheel-small.png',
-        train_rod_main: './rod-main.png',
-        train_rod_crank: './rod-crank.png',
-        train_steam: './steam.png'
+        pyramid: './pyramid.png', bucket: './bucket.png', cloud: './cloud.png'
       };
 
       const CONNECT_ROUNDS = [
@@ -1176,7 +1221,7 @@
         sortQueueIdx: 0,
         sizeSetIdx: 0,
         fingerIdx: 0,
-        trainTrack: null
+        trainTrackType: 'figure8'
       };
 
       function loadState() {
@@ -1637,11 +1682,11 @@
             <polygon points="40,16 62,40 18,40" fill="#e0be92" stroke="#8a6448" stroke-width="2.5" stroke-linejoin="round"/>
           </svg>`,
           train: `<svg viewBox="0 0 80 80" aria-hidden="true">
-            <rect x="14" y="28" width="44" height="24" rx="6" fill="#7c9aa6" stroke="#3d342d" stroke-width="2.5"/>
-            <rect x="42" y="20" width="16" height="16" rx="3" fill="#e2c598" stroke="#3d342d" stroke-width="2.5"/>
-            <rect x="20" y="16" width="10" height="12" rx="2" fill="#5e5750"/>
-            <circle cx="25" cy="56" r="7" fill="#c77b58" stroke="#3d342d" stroke-width="2.5"/>
-            <circle cx="48" cy="56" r="7" fill="#c77b58" stroke="#3d342d" stroke-width="2.5"/>
+            <rect x="14" y="28" width="44" height="24" rx="6" fill="#7d9aa9" stroke="#3d342d" stroke-width="2.5"/>
+            <rect x="42" y="20" width="16" height="16" rx="3" fill="#ece3d3" stroke="#3d342d" stroke-width="2.5"/>
+            <rect x="20" y="16" width="10" height="12" rx="2" fill="#534e49"/>
+            <circle cx="25" cy="56" r="7" fill="#c47b68" stroke="#3d342d" stroke-width="2.5"/>
+            <circle cx="48" cy="56" r="7" fill="#c47b68" stroke="#3d342d" stroke-width="2.5"/>
             <path d="M10 64 H70" stroke="#8a6448" stroke-width="4" stroke-linecap="round"/>
           </svg>`,
           rain: `<svg viewBox="0 0 80 80" aria-hidden="true">
@@ -1707,7 +1752,7 @@
         document.body.classList.toggle('no-hints', !e.target.checked);
       });
       document.getElementById('resetProgressBtn').addEventListener('click', () => {
-        saveState({ connectIdx: 0, halvesIdx: 0, shadowSetIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0, trainTrack: null });
+        saveState({ connectIdx: 0, halvesIdx: 0, shadowSetIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0, trainTrackType: 'figure8' });
         closeAdultModal();
         if (currentView !== 'home') openView(currentView);
       });
@@ -2979,310 +3024,614 @@
         };
       }
 
-      /* ========================= ПАРОВОЗИК: ОБЪЁМНЫЙ CANVAS + РЕДАКТОР ПУТИ + ТОННЕЛЬ ========================= */
+      /* ========================= ПАРОВОЗИК 3D (THREE.JS) В СТИЛЕ МАСТЕРСКОЙ ========================= */
       function renderTrain(panel) {
-        const RIVER_BASE_GAIN = 0.045;
+        const trackNames = { circle: 'Круг', oval: 'Овал', figure8: 'Восьмёрка' };
+        let currentTrackType = ['circle', 'oval', 'figure8'].includes(state.trainTrackType)
+          ? state.trainTrackType
+          : 'figure8';
+
         panel.innerHTML = `
           <div class="train-stage" id="trainStage">
-            <div class="train-debug-badge" id="trainDebugBadge" style="display:none">
-              Режим пути: тяни точки • Клик по пустому — добавить • Shift+клик / ПКМ — метка «под аркой» (синий)
+            <div class="train-viewport" id="trainViewport">
+              <div class="train-toast" id="trainToast"></div>
             </div>
-            <canvas class="train-canvas" id="trainCanvas"></canvas>
             <div class="wood-bar" id="trainBar">
-              <button class="wood-btn" id="trainPlayBtn">▶ Пуск</button>
+              <button class="wood-btn playing" id="trainPlayBtn">❚❚ Пауза</button>
+              <div class="train-menu-wrap">
+                <button class="wood-btn" id="trainTrackBtn" aria-expanded="false">
+                  Дорога: <strong id="trainTrackLabel">${trackNames[currentTrackType]}</strong> ▾
+                </button>
+                <div class="train-dropdown" id="trainTrackDropdown">
+                  <button class="train-track-opt ${currentTrackType === 'circle' ? 'active' : ''}" data-track="circle">Круг</button>
+                  <button class="train-track-opt ${currentTrackType === 'oval' ? 'active' : ''}" data-track="oval">Овал</button>
+                  <button class="train-track-opt ${currentTrackType === 'figure8' ? 'active' : ''}" data-track="figure8">Восьмёрка</button>
+                </div>
+              </div>
               <label class="wood-speed" for="trainSpeedRange">
                 <span>Скорость</span>
-                <input class="wood-slider" id="trainSpeedRange" type="range" min="0.4" max="1.8" step="0.05" value="1" />
-                <span id="trainSpeedVal">1.0×</span>
+                <input class="wood-slider" id="trainSpeedRange" type="range" min="0" max="100" step="1" value="45" />
+                <span id="trainSpeedVal">45%</span>
               </label>
-              <button class="wood-btn" id="trainEditBtn">Путь</button>
-              <button class="wood-btn" id="trainCopyBtn" style="display:none">Копия</button>
-              <button class="wood-btn icon-only" id="trainVolBtn" aria-expanded="false" aria-label="Громкость">
+              <button class="wood-btn" id="trainWhistleBtn">Гудок</button>
+              <button class="wood-btn icon-only" id="trainVolBtn" aria-expanded="false" aria-label="Звук паровозика">
                 <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 10 H8 L13 6 V18 L8 14 H4 Z" fill="#4b2f19"/><path d="M16.5 8.5 A4.5 4.5 0 0 1 16.5 15.5" fill="none" stroke="#4b2f19" stroke-width="2.2" stroke-linecap="round"/></svg>
               </button>
               <div class="wood-vol-popover" id="trainVolPopover">
-                <input class="wood-slider" id="trainVolRange" type="range" min="0" max="100" step="5" value="45" style="width:92px" />
-                <span id="trainVolVal">45%</span>
+                <button class="wood-btn" id="trainMuteBtn" style="min-height:34px;padding:0 9px;font-size:12px;">Выкл</button>
+                <input class="wood-slider" id="trainVolRange" type="range" min="0" max="100" step="5" value="55" style="width:86px" />
+                <span id="trainVolVal">55%</span>
               </div>
             </div>
           </div>`;
 
-        const canvas = panel.querySelector('#trainCanvas');
-        const ctx = canvas.getContext('2d');
+        const viewport = panel.querySelector('#trainViewport');
+        const toastEl = panel.querySelector('#trainToast');
         const playBtn = panel.querySelector('#trainPlayBtn');
+        const trackBtn = panel.querySelector('#trainTrackBtn');
+        const trackDropdown = panel.querySelector('#trainTrackDropdown');
+        const trackLabel = panel.querySelector('#trainTrackLabel');
         const speedRange = panel.querySelector('#trainSpeedRange');
         const speedVal = panel.querySelector('#trainSpeedVal');
-        const editBtn = panel.querySelector('#trainEditBtn');
-        const copyBtn = panel.querySelector('#trainCopyBtn');
+        const whistleBtn = panel.querySelector('#trainWhistleBtn');
         const volBtn = panel.querySelector('#trainVolBtn');
         const volPopover = panel.querySelector('#trainVolPopover');
+        const muteBtn = panel.querySelector('#trainMuteBtn');
         const volRange = panel.querySelector('#trainVolRange');
         const volVal = panel.querySelector('#trainVolVal');
-        const debugBadge = panel.querySelector('#trainDebugBadge');
 
-        const mapImg = new Image(); mapImg.src = ASSET_MAP.train_map;
-        const steamImg = new Image(); steamImg.src = ASSET_MAP.train_steam;
-
-        const resizeToMap = () => {
-          if (mapImg.naturalWidth && mapImg.naturalHeight) { canvas.width = mapImg.naturalWidth; canvas.height = mapImg.naturalHeight; }
-          else { canvas.width = 900; canvas.height = 1200; }
-        };
-        resizeToMap();
-        mapImg.addEventListener('load', resizeToMap, { once: true });
-
-        let trackPoints = Array.isArray(state.trainTrack) && state.trainTrack.length >= 6
-          ? state.trainTrack.map(p => ({ x: p.x, y: p.y, tunnel: !!p.tunnel }))
-          : [
-              { x: 0.50, y: 0.36, tunnel: false }, { x: 0.36, y: 0.27, tunnel: false }, { x: 0.35, y: 0.18, tunnel: false },
-              { x: 0.47, y: 0.14, tunnel: false }, { x: 0.66, y: 0.14, tunnel: false }, { x: 0.79, y: 0.20, tunnel: false },
-              { x: 0.79, y: 0.29, tunnel: false }, { x: 0.68, y: 0.36, tunnel: false }, { x: 0.55, y: 0.42, tunnel: true },
-              { x: 0.40, y: 0.49, tunnel: true }, { x: 0.24, y: 0.57, tunnel: false }, { x: 0.19, y: 0.67, tunnel: false },
-              { x: 0.26, y: 0.77, tunnel: false }, { x: 0.44, y: 0.82, tunnel: false }, { x: 0.66, y: 0.81, tunnel: false },
-              { x: 0.80, y: 0.73, tunnel: false }, { x: 0.80, y: 0.61, tunnel: false }, { x: 0.70, y: 0.50, tunnel: false },
-              { x: 0.58, y: 0.42, tunnel: true }
-            ];
-
-        let lut = [];
-        let totalLen = 1;
-        const evalSpline = (pts, t) => {
-          const n = pts.length, wrapped = ((t % 1) + 1) % 1, scaled = wrapped * n;
-          const i = Math.floor(scaled) % n, j = (i + 1) % n, lt = scaled - Math.floor(scaled);
-          const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[j], p3 = pts[(j + 1) % n];
-          const tt = lt * lt, ttt = tt * lt;
-          const tunnel = lt < 0.5 ? !!p1.tunnel : !!p2.tunnel;
-          return {
-            x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * lt + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * tt + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * ttt) * canvas.width,
-            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * lt + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * tt + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * ttt) * canvas.height,
-            tunnel
-          };
+        let toastTimer = null;
+        const showTrainToast = text => {
+          toastEl.textContent = text;
+          toastEl.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
         };
 
-        const rebuildLut = () => {
-          lut = []; let acc = 0, prev = evalSpline(trackPoints, 0);
-          const steps = 360;
-          for (let k = 0; k <= steps; k++) {
-            const t = k / steps, p = evalSpline(trackPoints, t);
-            if (k > 0) acc += Math.hypot(p.x - prev.x, p.y - prev.y);
-            lut.push({ t, d: acc, p }); prev = p;
+        class CalmSteamAudio {
+          constructor() {
+            this.ctx = null;
+            this.master = null;
+            this.enabled = !state.muted;
+            this.volume = 0.55;
+            this.breathAccum = 0;
           }
-          totalLen = Math.max(1, acc);
-        };
-        rebuildLut();
-
-        const sampleByDistance = dist => {
-          const target = ((dist % totalLen) + totalLen) % totalLen;
-          let lo = 0, hi = lut.length - 1;
-          while (lo < hi) { const mid = (lo + hi) >> 1; if (lut[mid].d < target) lo = mid + 1; else hi = mid; }
-          const cur = lut[lo], prev = lut[Math.max(0, lo - 1)];
-          const span = Math.max(0.0001, cur.d - prev.d);
-          const alpha = Math.max(0, Math.min(1, (target - prev.d) / span));
-          const x = prev.p.x + (cur.p.x - prev.p.x) * alpha;
-          const y = prev.p.y + (cur.p.y - prev.p.y) * alpha;
-          const ahead = lut[(lo + 6) % lut.length].p, behind = lut[(lo - 6 + lut.length) % lut.length].p;
-          const angle = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
-          return { x, y, angle, tunnel: !!(cur.p.tunnel && prev.p.tunnel) };
-        };
-
-        let audioCtx = null, riverGain = null, trainGain = null;
-        const ensureAudio = () => {
-          if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return; }
-          const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-          audioCtx = new Ctx();
-          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate), data = buf.getChannelData(0);
-          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.08;
-          const riverSrc = audioCtx.createBufferSource(); riverSrc.buffer = buf; riverSrc.loop = true;
-          const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 540;
-          riverGain = audioCtx.createGain(); riverGain.gain.value = 0.0001;
-          riverSrc.connect(filter); filter.connect(riverGain); riverGain.connect(audioCtx.destination); riverSrc.start();
-          trainGain = audioCtx.createGain(); trainGain.gain.value = (Number(volRange.value) / 100) * 0.65; trainGain.connect(audioCtx.destination);
-        };
-        const syncAudio = active => {
-          if (!audioCtx || !riverGain || !trainGain) return;
-          const now = audioCtx.currentTime;
-          riverGain.gain.setTargetAtTime(!state.muted && active ? RIVER_BASE_GAIN : 0.0001, now, 0.15);
-          trainGain.gain.setTargetAtTime(!state.muted ? (Number(volRange.value) / 100) * 0.65 : 0.0001, now, 0.08);
-        };
-        const playChug = accent => {
-          if (!audioCtx || !trainGain || state.muted || !isPlaying) return;
-          const now = audioCtx.currentTime, dur = accent ? 0.12 : 0.09;
-          const buf = audioCtx.createBuffer(1, Math.max(1, Math.floor(audioCtx.sampleRate * dur)), audioCtx.sampleRate), out = buf.getChannelData(0);
-          for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
-          const src = audioCtx.createBufferSource(); src.buffer = buf;
-          const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(accent ? 350 : 410, now);
-          const env = audioCtx.createGain(); env.gain.setValueAtTime(0.001, now); env.gain.linearRampToValueAtTime(accent ? 0.24 : 0.16, now + 0.02); env.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          src.connect(filter); filter.connect(env); env.connect(trainGain); src.start(now);
-        };
-
-        let isPlaying = false, speedMult = 1.0, dist = 60, lastTime = 0, chugTimer = 0, chugStep = 0, steamTimer = 0;
-        let editMode = false, dragPtIdx = -1, rafId = null, pausedByTab = false;
-        const smoothAngles = [0, 0, 0];
-        const steamPuffs = [];
-
-        const drawVolumeCar = (type, sample, wheelAngle, dt, idx) => {
-          let diff = sample.angle - smoothAngles[idx];
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          smoothAngles[idx] += diff * Math.min(1, dt * 10);
-
-          const scale = Math.max(0.75, canvas.width / 1050);
-          ctx.save();
-          ctx.translate(sample.x, sample.y);
-          ctx.rotate(smoothAngles[idx]);
-          if (sample.tunnel) ctx.globalAlpha = 0.28;
-
-          ctx.fillStyle = 'rgba(46, 35, 24, 0.24)';
-          ctx.beginPath(); ctx.ellipse(0, 8 * scale, type === 'loco' ? 30 * scale : 24 * scale, 7 * scale, 0, 0, Math.PI * 2); ctx.fill();
-
-          const drawWheel = (wx, wy, r) => {
-            ctx.save(); ctx.translate(wx, wy); ctx.rotate(wheelAngle);
-            ctx.fillStyle = '#3b322c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#c77b58'; ctx.lineWidth = 2.2 * scale; ctx.beginPath(); ctx.moveTo(-r * 0.75, 0); ctx.lineTo(r * 0.75, 0); ctx.moveTo(0, -r * 0.75); ctx.lineTo(0, r * 0.75); ctx.stroke();
-            ctx.restore();
-          };
-
-          if (type === 'loco') {
-            const boilerGrad = ctx.createLinearGradient(0, -24 * scale, 0, 2 * scale);
-            boilerGrad.addColorStop(0, '#a8c3cc'); boilerGrad.addColorStop(0.55, '#6d8f9a'); boilerGrad.addColorStop(1, '#46616b');
-            ctx.fillStyle = boilerGrad;
-            ctx.beginPath(); ctx.roundRect(-24 * scale, -22 * scale, 48 * scale, 22 * scale, 9 * scale); ctx.fill();
-            ctx.strokeStyle = '#3a2b20'; ctx.lineWidth = 2 * scale; ctx.stroke();
-
-            const cabGrad = ctx.createLinearGradient(0, -34 * scale, 0, 0);
-            cabGrad.addColorStop(0, '#e5c191'); cabGrad.addColorStop(1, '#b07b4c');
-            ctx.fillStyle = cabGrad;
-            ctx.beginPath(); ctx.roundRect(-26 * scale, -32 * scale, 20 * scale, 30 * scale, 4 * scale); ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#8b5732';
-            ctx.beginPath(); ctx.roundRect(-29 * scale, -37 * scale, 26 * scale, 7 * scale, 3 * scale); ctx.fill();
-
-            ctx.fillStyle = '#4a423b';
-            ctx.beginPath(); ctx.roundRect(11 * scale, -33 * scale, 9 * scale, 13 * scale, 2 * scale); ctx.fill();
-
-            drawWheel(-16 * scale, 2 * scale, 6.5 * scale);
-            drawWheel(0, 2 * scale, 6.5 * scale);
-            drawWheel(16 * scale, 2 * scale, 8 * scale);
-            ctx.strokeStyle = '#e7d5b5'; ctx.lineWidth = 3 * scale; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(-16 * scale, 2 * scale); ctx.lineTo(16 * scale, 2 * scale); ctx.stroke();
-
-            ctx.restore();
-            return sample.tunnel ? null : { x: sample.x + Math.cos(smoothAngles[idx] - Math.PI / 2) * 32 * scale, y: sample.y + Math.sin(smoothAngles[idx] - Math.PI / 2) * 32 * scale };
+          unlock() {
+            try {
+              if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+                this.master = this.ctx.createGain();
+                this.master.gain.value = this.enabled ? this.volume * 0.35 : 0;
+                this.master.connect(this.ctx.destination);
+              }
+              if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            } catch (_) {}
           }
-
-          if (type === 'carriage') {
-            const g = ctx.createLinearGradient(0, -24 * scale, 0, 0);
-            g.addColorStop(0, '#dfbe92'); g.addColorStop(1, '#a97446');
-            ctx.fillStyle = g;
-            ctx.beginPath(); ctx.roundRect(-21 * scale, -22 * scale, 42 * scale, 20 * scale, 5 * scale); ctx.fill();
-            ctx.strokeStyle = '#3a2b20'; ctx.lineWidth = 2 * scale; ctx.stroke();
-            ctx.fillStyle = '#f3e5cb'; ctx.fillRect(-14 * scale, -17 * scale, 9 * scale, 8 * scale); ctx.fillRect(4 * scale, -17 * scale, 9 * scale, 8 * scale);
-            drawWheel(-12 * scale, 2 * scale, 6 * scale); drawWheel(12 * scale, 2 * scale, 6 * scale);
-          } else {
-            ctx.fillStyle = '#8b5b36';
-            ctx.beginPath(); ctx.roundRect(-21 * scale, -9 * scale, 42 * scale, 9 * scale, 3 * scale); ctx.fill();
-            [-14, -5, 4, 13].forEach((_, i) => {
-              ctx.fillStyle = i % 2 ? '#c99866' : '#b78250';
-              ctx.beginPath(); ctx.roundRect(-18 * scale, (-15 - (i % 2) * 5) * scale, 36 * scale, 6.5 * scale, 3 * scale); ctx.fill();
-              ctx.strokeStyle = '#4e331f'; ctx.lineWidth = 1.4 * scale; ctx.stroke();
+          setEnabled(v) {
+            this.enabled = v;
+            if (this.master && this.ctx) {
+              this.master.gain.setTargetAtTime(v ? this.volume * 0.35 : 0, this.ctx.currentTime, 0.06);
+            }
+          }
+          setVolume(v) {
+            this.volume = v;
+            if (this.master && this.ctx && this.enabled) {
+              this.master.gain.setTargetAtTime(v * 0.35, this.ctx.currentTime, 0.06);
+            }
+          }
+          playSoftSteamBreath(intensity = 0.6) {
+            if (!this.enabled || !this.ctx || !this.master) return;
+            const now = this.ctx.currentTime;
+            const dur = 0.24;
+            const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              ch[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin((i / len) * Math.PI), 1.6);
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(920, now);
+            bp.Q.value = 0.9;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.14 * intensity, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            src.connect(bp); bp.connect(g); g.connect(this.master);
+            src.start(now);
+          }
+          playSoftWhistle() {
+            this.unlock();
+            if (!this.enabled || !this.ctx || !this.master) return;
+            const now = this.ctx.currentTime;
+            const dur = 0.55;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.09, now + 0.12);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 1250;
+            g.connect(lp); lp.connect(this.master);
+            [523.25, 659.25].forEach(freq => {
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              osc.frequency.linearRampToValueAtTime(freq * 0.995, now + dur);
+              osc.connect(g); osc.start(now); osc.stop(now + dur + 0.02);
             });
-            drawWheel(-12 * scale, 2 * scale, 6 * scale); drawWheel(12 * scale, 2 * scale, 6 * scale);
           }
-          ctx.restore();
-          return null;
+          update(dt, speedNorm) {
+            if (speedNorm <= 0.02 || !this.enabled || !this.ctx) return;
+            this.breathAccum += dt * (1.2 + speedNorm * 3.2);
+            if (this.breathAccum >= 1) {
+              this.breathAccum -= 1;
+              this.playSoftSteamBreath(0.35 + speedNorm * 0.55);
+            }
+          }
+          close() {
+            try { this.ctx && this.ctx.close(); } catch (_) {}
+            this.ctx = null; this.master = null;
+          }
+        }
+        const sound = new CalmSteamAudio();
+
+        const createSketchPaperTexture = (baseHex, lineHex, repeatX = 4, repeatY = 4) => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const g = c.getContext('2d');
+          g.fillStyle = baseHex;
+          g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = lineHex;
+          g.globalAlpha = 0.14;
+          for (let i = 0; i < 65; i++) {
+            const y = (i / 65) * 256;
+            g.lineWidth = 0.8;
+            g.beginPath();
+            g.moveTo(0, y);
+            for (let x = 0; x <= 256; x += 32) {
+              g.lineTo(x, y + Math.sin(x * 0.04 + i * 1.1) * 1.8);
+            }
+            g.stroke();
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(repeatX, repeatY);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return tex;
         };
 
-        const loop = ts => {
-          if (pausedByTab) return;
-          const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016; lastTime = ts;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          if (mapImg.naturalWidth) ctx.drawImage(mapImg, 0, 0, canvas.width, canvas.height);
+        const initW = Math.max(1, viewport.clientWidth);
+        const initH = Math.max(1, viewport.clientHeight);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#f6f0e4');
+        scene.fog = new THREE.FogExp2('#f6f0e4', 0.0075);
 
-          if (isPlaying && !editMode) {
-            dist = (dist + canvas.width * 0.068 * speedMult * dt) % totalLen;
-            chugTimer += dt * speedMult;
-            if (chugTimer >= 0.36) { chugTimer = 0; playChug(chugStep++ % 2 === 0); }
+        const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 240);
+        camera.position.set(22, 16, 28);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
+        renderer.setSize(initW, initH);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.96;
+        viewport.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.maxPolarAngle = Math.PI * 0.48;
+        controls.minDistance = 9;
+        controls.maxDistance = 68;
+        controls.target.set(0, 0.7, 0);
+
+        scene.add(new THREE.HemisphereLight('#fcf9f2', '#dfd4c3', 1.08));
+        const dirLight = new THREE.DirectionalLight('#fff8eb', 0.95);
+        dirLight.position.set(16, 28, 16);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(1024, 1024);
+        const sBounds = 28;
+        dirLight.shadow.camera.left = -sBounds; dirLight.shadow.camera.right = sBounds;
+        dirLight.shadow.camera.top = sBounds; dirLight.shadow.camera.bottom = -sBounds;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const paperTex = createSketchPaperTexture('#efe5d3', '#8a6448', 6, 5);
+        const tableTop = new THREE.Mesh(
+          new THREE.BoxGeometry(74, 1.2, 56),
+          new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.95 })
+        );
+        tableTop.position.y = -0.62;
+        tableTop.receiveShadow = true;
+        scene.add(tableTop);
+
+        const edgeMat = new THREE.LineBasicMaterial({ color: '#3d342d', transparent: true, opacity: 0.46 });
+        const addPencilEdges = (mesh, thresholdAngle = 28) => {
+          const lines = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, thresholdAngle), edgeMat);
+          mesh.add(lines);
+        };
+
+        const CROSSING_LIFT_Y = 2.05;
+        const smoothstep = (e0, e1, x) => {
+          const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+          return t * t * (3 - 2 * t);
+        };
+        const buildTrackCurve = type => {
+          const pts = [];
+          if (type === 'circle') {
+            const r = 11.6, n = 140;
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2;
+              pts.push(new THREE.Vector3(Math.cos(a) * r, 0.08, Math.sin(a) * r));
+            }
+            return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
           }
-
-          const s0 = sampleByDistance(dist);
-          const s1 = sampleByDistance(dist - canvas.width * 0.062);
-          const s2 = sampleByDistance(dist - canvas.width * 0.120);
-          const wheelAngle = -(dist / Math.max(1, canvas.width * 0.02));
-
-          ctx.save(); ctx.strokeStyle = '#3d342d'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke(); ctx.restore();
-
-          drawVolumeCar('logs', s2, wheelAngle * 1.15, dt, 2);
-          drawVolumeCar('carriage', s1, wheelAngle * 1.15, dt, 1);
-          const chimney = drawVolumeCar('loco', s0, wheelAngle, dt, 0);
-
-          if (isPlaying && chimney) {
-            steamTimer += dt * speedMult;
-            if (steamTimer >= 0.42) { steamTimer = 0; steamPuffs.push({ x: chimney.x, y: chimney.y, vx: (Math.random() - 0.5) * 8, vy: -18 - Math.random() * 10, age: 0, life: 2.4 }); }
+          if (type === 'oval') {
+            const rx = 15.6, rz = 8.8, n = 160;
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2;
+              pts.push(new THREE.Vector3(Math.cos(a) * rx, 0.08, Math.sin(a) * rz));
+            }
+            return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
           }
-          for (let i = steamPuffs.length - 1; i >= 0; i--) {
-            const p = steamPuffs[i]; p.age += dt; if (p.age >= p.life) { steamPuffs.splice(i, 1); continue; }
-            p.x += p.vx * dt; p.y += p.vy * dt; const lt = p.age / p.life, sz = (18 + lt * 26) * (canvas.width / 900);
-            ctx.save(); ctx.globalAlpha = Math.max(0, Math.sin(lt * Math.PI) * 0.45);
-            if (steamImg.naturalWidth) ctx.drawImage(steamImg, p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
-            else { ctx.fillStyle = '#fff9ef'; ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.4, 0, Math.PI * 2); ctx.fill(); }
-            ctx.restore();
+          const n = 380;
+          for (let i = 0; i < n; i++) {
+            const t = (i / n) * Math.PI * 2;
+            const x = 17.2 * Math.sin(t);
+            const z = 10.6 * Math.sin(t) * Math.cos(t);
+            const liftWeight = smoothstep(-0.2, 1.0, Math.cos(t));
+            const y = 0.08 + Math.pow(liftWeight, 1.45) * CROSSING_LIFT_Y;
+            pts.push(new THREE.Vector3(x, y, z));
           }
+          return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
+        };
 
-          if (editMode) {
-            ctx.save();
-            ctx.strokeStyle = 'rgba(199, 123, 88, 0.9)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
-            ctx.beginPath(); lut.forEach((item, i) => i ? ctx.lineTo(item.p.x, item.p.y) : ctx.moveTo(item.p.x, item.p.y)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-            trackPoints.forEach((pt, i) => {
-              const px = pt.x * canvas.width, py = pt.y * canvas.height;
-              ctx.fillStyle = pt.tunnel ? '#4e7999' : (i === dragPtIdx ? '#6f8f72' : '#c77b58');
-              ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
-              ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+        const WORLD_UP = new THREE.Vector3(0, 1, 0);
+        const tmpPoint = new THREE.Vector3();
+        const computeFrame = (curve, u, outRight, outUp, outTan) => {
+          const pos = curve.getPointAt(u, tmpPoint);
+          const tan = curve.getTangentAt(u).normalize();
+          outRight.crossVectors(WORLD_UP, tan);
+          if (outRight.lengthSq() < 1e-5) outRight.set(1, 0, 0);
+          else outRight.normalize();
+          outUp.crossVectors(tan, outRight).normalize();
+          outTan.copy(tan);
+          return pos;
+        };
+
+        const buildRailGeometry = (curve, lateralOffset, samples = 380) => {
+          const s = new THREE.Shape();
+          s.moveTo(-0.08, 0); s.lineTo(0.08, 0); s.lineTo(0.08, 0.035); s.lineTo(0.035, 0.055);
+          s.lineTo(0.035, 0.115); s.lineTo(0.065, 0.135); s.lineTo(0.065, 0.175); s.lineTo(-0.065, 0.175);
+          s.lineTo(-0.065, 0.135); s.lineTo(-0.035, 0.115); s.lineTo(-0.035, 0.055); s.lineTo(-0.08, 0.035); s.closePath();
+          const shapePts = s.getPoints(10), ringCount = shapePts.length;
+          const positions = [], uvs = [], indices = [];
+          const right = new THREE.Vector3(), up = new THREE.Vector3(), tan = new THREE.Vector3(), railOrigin = new THREE.Vector3(), v = new THREE.Vector3();
+          for (let i = 0; i <= samples; i++) {
+            const u = (i % samples) / samples;
+            const center = computeFrame(curve, u, right, up, tan);
+            railOrigin.copy(center).addScaledVector(right, lateralOffset).addScaledVector(up, 0.14);
+            for (let j = 0; j < ringCount; j++) {
+              const sp = shapePts[j];
+              v.copy(railOrigin).addScaledVector(right, sp.x).addScaledVector(up, sp.y);
+              positions.push(v.x, v.y, v.z);
+              uvs.push(sp.x * 4, (i / samples) * 40);
+            }
+          }
+          for (let i = 0; i < samples; i++) {
+            const rowA = i * ringCount, rowB = (i + 1) * ringCount;
+            for (let j = 0; j < ringCount; j++) {
+              const jNext = (j + 1) % ringCount;
+              indices.push(rowA + j, rowB + j, rowA + jNext, rowB + j, rowB + jNext, rowA + jNext);
+            }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+          geo.setIndex(indices);
+          geo.computeVertexNormals();
+          return geo;
+        };
+
+        const trackGroup = new THREE.Group();
+        scene.add(trackGroup);
+        let currentCurve = buildTrackCurve(currentTrackType);
+
+        const rebuildTrack = (curve, type) => {
+          while (trackGroup.children.length > 0) {
+            const obj = trackGroup.children[0];
+            if (obj.geometry) obj.geometry.dispose();
+            trackGroup.remove(obj);
+          }
+          const gauge = 0.62;
+          const railMat = new THREE.MeshStandardMaterial({ color: '#7a6d62', roughness: 0.72, metalness: 0.15 });
+          [-gauge, gauge].forEach(off => {
+            const rail = new THREE.Mesh(buildRailGeometry(curve, off, 380), railMat);
+            rail.castShadow = true; rail.receiveShadow = true;
+            trackGroup.add(rail);
+          });
+          const length = curve.getLength();
+          const count = Math.max(60, Math.floor(length / 0.78));
+          const instSleepers = new THREE.InstancedMesh(
+            new THREE.BoxGeometry(1.9, 0.15, 0.4),
+            new THREE.MeshStandardMaterial({ color: '#d7b182', roughness: 0.92 }),
+            count
+          );
+          instSleepers.castShadow = true; instSleepers.receiveShadow = true;
+          const dummy = new THREE.Object3D(), mat = new THREE.Matrix4();
+          const right = new THREE.Vector3(), up = new THREE.Vector3(), tan = new THREE.Vector3();
+          for (let i = 0; i < count; i++) {
+            const pos = computeFrame(curve, i / count, right, up, tan);
+            mat.makeBasis(right, up, tan);
+            dummy.position.copy(pos); dummy.quaternion.setFromRotationMatrix(mat); dummy.updateMatrix();
+            instSleepers.setMatrixAt(i, dummy.matrix);
+          }
+          instSleepers.instanceMatrix.needsUpdate = true;
+          trackGroup.add(instSleepers);
+
+          const linePts = curve.getSpacedPoints(type === 'figure8' ? 320 : 180).map(p => p.clone().add(new THREE.Vector3(0, 0.18, 0)));
+          trackGroup.add(new THREE.LineLoop(
+            new THREE.BufferGeometry().setFromPoints(linePts),
+            new THREE.LineBasicMaterial({ color: '#7d5432', transparent: true, opacity: 0.35 })
+          ));
+        };
+        rebuildTrack(currentCurve, currentTrackType);
+
+        const trainRoot = new THREE.Group();
+        scene.add(trainRoot);
+        const pencilRed = new THREE.MeshStandardMaterial({ color: '#c77b58', roughness: 0.86 });
+        const pencilCream = new THREE.MeshStandardMaterial({ color: '#fcf9f2', roughness: 0.88 });
+        const pencilBlue = new THREE.MeshStandardMaterial({ color: '#7d9aa9', roughness: 0.86 });
+        const pencilWood = new THREE.MeshStandardMaterial({ color: '#c89b6e', roughness: 0.9 });
+        const pencilDark = new THREE.MeshStandardMaterial({ color: '#3d342d', roughness: 0.88 });
+        const silhouetteMat = new THREE.MeshStandardMaterial({ color: '#6f8f72', roughness: 0.9 });
+        const capMat = new THREE.MeshStandardMaterial({ color: '#8a6448', roughness: 0.9 });
+        const wheels = [];
+
+        const addWheels = (parent, zList, radius = 0.32) => {
+          const geo = new THREE.CylinderGeometry(radius, radius, 0.16, 14);
+          geo.rotateZ(Math.PI / 2);
+          zList.forEach(z => {
+            [-0.62, 0.62].forEach(x => {
+              const w = new THREE.Mesh(geo, pencilDark);
+              w.position.set(x, radius, z); w.castShadow = true;
+              addPencilEdges(w, 35);
+              parent.add(w); wheels.push(w);
             });
-            ctx.restore();
-          }
-          rafId = requestAnimationFrame(loop);
+          });
         };
-        rafId = requestAnimationFrame(loop);
 
-        playBtn.addEventListener('click', () => { ensureAudio(); isPlaying = !isPlaying; playBtn.textContent = isPlaying ? '❚❚ Пауза' : '▶ Пуск'; playBtn.classList.toggle('playing', isPlaying); syncAudio(isPlaying); });
-        speedRange.addEventListener('input', () => { speedMult = Number(speedRange.value); speedVal.textContent = `${speedMult.toFixed(1)}×`; });
-        editBtn.addEventListener('click', () => {
-          editMode = !editMode; editBtn.classList.toggle('active', editMode); copyBtn.style.display = editMode ? 'inline-flex' : 'none'; debugBadge.style.display = editMode ? 'block' : 'none';
-          if (!editMode) { saveState({ trainTrack: trackPoints }); rebuildLut(); }
+        const buildLocomotive = () => {
+          const g = new THREE.Group();
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.26, 3.35), pencilWood);
+          chassis.position.set(0, 0.42, 0); chassis.castShadow = true; addPencilEdges(chassis); g.add(chassis);
+          const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.9, 18), pencilRed);
+          boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 1.05, 0.45); boiler.castShadow = true; addPencilEdges(boiler); g.add(boiler);
+          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.68, 12), pencilDark);
+          stack.position.set(0, 1.72, 1.15); stack.castShadow = true; addPencilEdges(stack); g.add(stack);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.25, 1.12), pencilCream);
+          cab.position.set(0, 1.18, -0.92); cab.castShadow = true; addPencilEdges(cab); g.add(cab);
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 1.3), pencilDark);
+          roof.position.set(0, 1.88, -0.92); roof.castShadow = true; addPencilEdges(roof); g.add(roof);
+          addWheels(g, [-1.05, 0.15, 1.12], 0.32);
+          const chimneyTip = new THREE.Object3D();
+          chimneyTip.position.set(0, 2.15, 1.15);
+          g.add(chimneyTip);
+          return { group: g, chimneyTip };
+        };
+
+        const buildPassengerWagon = () => {
+          const g = new THREE.Group();
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.35, 2.35), pencilWood);
+          base.position.set(0, 0.46, 0); base.castShadow = true; addPencilEdges(base); g.add(base);
+          [-0.58, 0.58].forEach(x => {
+            const side = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.65, 2.3), pencilBlue);
+            side.position.set(x, 0.94, 0); side.castShadow = true; addPencilEdges(side); g.add(side);
+          });
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.65, 0.12), pencilBlue);
+          back.position.set(0, 0.94, -1.09); back.castShadow = true; addPencilEdges(back); g.add(back);
+          [-0.55, 0.55].forEach((zPos, idx) => {
+            const person = new THREE.Group();
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), silhouetteMat);
+            head.position.set(0, 1.05, 0); person.add(head);
+            const hair = new THREE.Mesh(
+              idx === 0 ? new THREE.SphereGeometry(0.235, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58) : new THREE.ConeGeometry(0.25, 0.26, 12),
+              capMat
+            );
+            hair.position.set(0, idx === 0 ? 1.08 : 1.28, 0); person.add(hair);
+            person.position.set(0, 0, zPos); g.add(person);
+          });
+          addWheels(g, [-0.66, 0.66], 0.28);
+          return g;
+        };
+
+        const buildLogTrailer = () => {
+          const g = new THREE.Group();
+          const bed = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.26, 2.25), pencilWood);
+          bed.position.set(0, 0.42, 0); bed.castShadow = true; addPencilEdges(bed); g.add(bed);
+          const logGeo = new THREE.CylinderGeometry(0.23, 0.24, 1.95, 10);
+          logGeo.rotateX(Math.PI / 2);
+          [[-0.32, 0.74, 0], [0.32, 0.74, 0], [0.0, 1.08, 0.04]].forEach(([x, y, z]) => {
+            const log = new THREE.Mesh(logGeo, pencilWood);
+            log.position.set(x, y, z); log.castShadow = true; addPencilEdges(log, 35); g.add(log);
+          });
+          addWheels(g, [-0.62, 0.62], 0.28);
+          return g;
+        };
+
+        const loco = buildLocomotive();
+        const consist = [
+          { mesh: loco.group, offset: 0.0 },
+          { mesh: buildPassengerWagon(), offset: 3.15 },
+          { mesh: buildLogTrailer(), offset: 5.95 }
+        ];
+        consist.forEach(item => trainRoot.add(item.mesh));
+
+        const puffs = [], puffGeo = new THREE.SphereGeometry(0.24, 10, 10);
+        for (let i = 0; i < 24; i++) {
+          const m = new THREE.Mesh(puffGeo, new THREE.MeshStandardMaterial({ color: '#fcf9f2', transparent: true, opacity: 0.45, roughness: 1 }));
+          m.visible = false; scene.add(m);
+          puffs.push({ mesh: m, active: false, age: 0, maxAge: 1.7, vel: new THREE.Vector3(), scale: 0.5 });
+        }
+        const chimneyWorld = new THREE.Vector3();
+        let puffAccum = 0;
+        const emitPuff = speedNorm => {
+          const p = puffs.find(item => !item.active); if (!p) return;
+          loco.chimneyTip.getWorldPosition(chimneyWorld);
+          p.mesh.position.copy(chimneyWorld);
+          p.active = true; p.age = 0; p.maxAge = 1.4 + Math.random() * 0.6;
+          p.scale = 0.4 + speedNorm * 0.4;
+          p.vel.set((Math.random() - 0.5) * 0.5, 1.35 + speedNorm * 1.1, (Math.random() - 0.5) * 0.5);
+          p.mesh.scale.setScalar(p.scale); p.mesh.material.opacity = 0.42; p.mesh.visible = true;
+        };
+
+        let distanceTravelled = 0, speedSetting = 0.45, isRunning = true, pausedByTab = false, lastTime = performance.now(), rafId = null;
+
+        playBtn.addEventListener('click', () => {
+          sound.unlock();
+          isRunning = !isRunning;
+          playBtn.textContent = isRunning ? '❚❚ Пауза' : '▶ Пуск';
+          playBtn.classList.toggle('playing', isRunning);
+          showTrainToast(isRunning ? 'Поезд едет' : 'Пауза');
         });
-        copyBtn.addEventListener('click', () => {
-          const json = JSON.stringify(trackPoints.map(p => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3), tunnel: !!p.tunnel })));
-          navigator.clipboard?.writeText(json).catch(() => {});
-          copyBtn.textContent = 'Скопировано'; setTimeout(() => { copyBtn.textContent = 'Копия'; }, 1200);
+
+        trackBtn.addEventListener('click', e => {
+          e.stopPropagation(); sound.unlock();
+          const open = !trackDropdown.classList.toggle('open');
+          trackBtn.setAttribute('aria-expanded', String(open));
         });
-        volBtn.addEventListener('click', e => { e.stopPropagation(); ensureAudio(); const open = !volPopover.classList.contains('open'); volPopover.classList.toggle('open', open); volBtn.setAttribute('aria-expanded', String(open)); });
-        volRange.addEventListener('input', () => { volVal.textContent = `${volRange.value}%`; syncAudio(isPlaying); });
-        const onDocClick = e => { if (!volPopover.contains(e.target) && e.target !== volBtn) volPopover.classList.remove('open'); };
+        trackDropdown.querySelectorAll('.train-track-opt').forEach(opt => {
+          opt.addEventListener('click', () => {
+            const type = opt.dataset.track;
+            currentTrackType = type;
+            saveState({ trainTrackType: type });
+            currentCurve = buildTrackCurve(type);
+            rebuildTrack(currentCurve, type);
+            distanceTravelled = 0;
+            trackLabel.textContent = trackNames[type];
+            trackDropdown.querySelectorAll('.train-track-opt').forEach(o => o.classList.toggle('active', o === opt));
+            trackDropdown.classList.remove('open');
+            showTrainToast(`Дорога: ${trackNames[type]}`);
+          });
+        });
+
+        speedRange.addEventListener('input', () => {
+          sound.unlock();
+          speedSetting = Number(speedRange.value) / 100;
+          speedVal.textContent = `${speedRange.value}%`;
+        });
+        whistleBtn.addEventListener('click', () => { sound.playSoftWhistle(); emitPuff(0.8); });
+
+        volBtn.addEventListener('click', e => {
+          e.stopPropagation(); sound.unlock();
+          const open = !volPopover.classList.toggle('open');
+          volBtn.setAttribute('aria-expanded', String(open));
+        });
+        const syncMuteUi = () => {
+          muteBtn.textContent = sound.enabled ? 'Выкл' : 'Вкл';
+        };
+        syncMuteUi();
+        muteBtn.addEventListener('click', () => {
+          sound.unlock();
+          sound.setEnabled(!sound.enabled);
+          syncMuteUi();
+        });
+        volRange.addEventListener('input', () => {
+          sound.unlock();
+          const v = Number(volRange.value) / 100;
+          sound.setVolume(v);
+          volVal.textContent = `${volRange.value}%`;
+          if (v > 0 && !sound.enabled) { sound.setEnabled(true); syncMuteUi(); }
+        });
+
+        const onDocClick = e => {
+          if (!trackDropdown.contains(e.target) && e.target !== trackBtn) trackDropdown.classList.remove('open');
+          if (!volPopover.contains(e.target) && e.target !== volBtn) volPopover.classList.remove('open');
+        };
         document.addEventListener('click', onDocClick);
 
-        const toNorm = e => { const r = canvas.getBoundingClientRect(); return { x: Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width)), y: Math.max(0.02, Math.min(0.98, (e.clientY - r.top) / r.height)) }; };
-        canvas.addEventListener('contextmenu', e => { if (editMode) e.preventDefault(); });
-        canvas.addEventListener('pointerdown', e => {
-          if (!editMode) return; const pt = toNorm(e);
-          let hit = -1, best = 0.045;
-          trackPoints.forEach((p, i) => { const d = Math.hypot(p.x - pt.x, p.y - pt.y); if (d < best) { best = d; hit = i; } });
-          if (hit >= 0) {
-            if (e.button === 2 || e.shiftKey) {
-              trackPoints[hit].tunnel = !trackPoints[hit].tunnel;
-              rebuildLut(); saveState({ trainTrack: trackPoints });
-              return;
-            }
-            dragPtIdx = hit; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-          } else {
-            trackPoints.push({ ...pt, tunnel: false }); rebuildLut(); saveState({ trainTrack: trackPoints });
+        const rightVec = new THREE.Vector3(), upVec = new THREE.Vector3(), tanVec = new THREE.Vector3();
+        const basisMat = new THREE.Matrix4(), targetQuat = new THREE.Quaternion();
+        const placeOnArc = (mesh, arcDist, curve, totalLen) => {
+          const wrapped = ((arcDist % totalLen) + totalLen) % totalLen;
+          const pos = computeFrame(curve, wrapped / totalLen, rightVec, upVec, tanVec);
+          basisMat.makeBasis(rightVec, upVec, tanVec);
+          targetQuat.setFromRotationMatrix(basisMat).normalize();
+          mesh.position.copy(pos);
+          mesh.quaternion.slerp(targetQuat, 0.65);
+        };
+
+        const ro = new ResizeObserver(() => {
+          const w = Math.max(1, viewport.clientWidth);
+          const h = Math.max(1, viewport.clientHeight);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        });
+        ro.observe(viewport);
+
+        const animate = now => {
+          if (pausedByTab) return;
+          rafId = requestAnimationFrame(animate);
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          const totalLen = currentCurve.getLength();
+          const activeSpeed = isRunning ? speedSetting : 0;
+          if (activeSpeed > 0) {
+            const step = activeSpeed * 15.0 * dt;
+            distanceTravelled += step;
+            for (let i = 0; i < wheels.length; i++) wheels[i].rotation.x += step / 0.32;
+          }
+          consist.forEach(item => placeOnArc(item.mesh, distanceTravelled - item.offset, currentCurve, totalLen));
+
+          if (activeSpeed > 0.03) {
+            puffAccum += dt * (2.2 + activeSpeed * 8.5);
+            while (puffAccum >= 1) { puffAccum -= 1; emitPuff(activeSpeed); }
+          }
+          puffs.forEach(p => {
+            if (!p.active) return;
+            p.age += dt;
+            const t = p.age / p.maxAge;
+            if (t >= 1) { p.active = false; p.mesh.visible = false; return; }
+            p.mesh.position.addScaledVector(p.vel, dt);
+            p.vel.multiplyScalar(0.985);
+            p.mesh.scale.setScalar(p.scale * (1 + t * 2.1));
+            p.mesh.material.opacity = (1 - t) * 0.42;
+          });
+
+          sound.update(dt, activeSpeed);
+          controls.update();
+          renderer.render(scene, camera);
+        };
+        rafId = requestAnimationFrame(animate);
+
+        onPauseCallbacks.push(p => {
+          pausedByTab = p;
+          if (p) sound.setEnabled(false);
+          else {
+            sound.setEnabled(!state.muted && Number(volRange.value) > 0);
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(animate);
           }
         });
-        canvas.addEventListener('pointermove', e => { if (!editMode || dragPtIdx < 0) return; const pt = toNorm(e); trackPoints[dragPtIdx].x = pt.x; trackPoints[dragPtIdx].y = pt.y; rebuildLut(); });
-        const stopPt = () => { if (dragPtIdx >= 0) { dragPtIdx = -1; saveState({ trainTrack: trackPoints }); } };
-        canvas.addEventListener('pointerup', stopPt); canvas.addEventListener('pointercancel', stopPt);
 
-        onPauseCallbacks.push(p => { pausedByTab = p; if (p) syncAudio(false); else { syncAudio(isPlaying); rafId = requestAnimationFrame(loop); } });
-        viewCleanup = () => { pausedByTab = true; if (rafId) cancelAnimationFrame(rafId); document.removeEventListener('click', onDocClick); try { riverGain && riverGain.gain.setValueAtTime(0.0001, audioCtx.currentTime); } catch (_) {} try { audioCtx && audioCtx.close(); } catch (_) {} };
+        viewCleanup = () => {
+          pausedByTab = true;
+          clearTimeout(toastTimer);
+          if (rafId) cancelAnimationFrame(rafId);
+          ro.disconnect();
+          document.removeEventListener('click', onDocClick);
+          controls.dispose();
+          renderer.dispose();
+          sound.close();
+        };
       }
 
       function renderFullRain() {
