@@ -773,6 +773,78 @@
     }
     .wood-form-btn:active { transform: scale(0.95); }
 
+    .train-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .train-canvas {
+      display: block;
+      width: 100%;
+      max-height: 62dvh;
+      object-fit: contain;
+      border-radius: 18px;
+      border: 1.5px solid var(--line);
+      background: #f5f1e6;
+      touch-action: manipulation;
+    }
+    .train-bar {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+    }
+    .train-speed-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .train-speed-wrap input[type="range"],
+    .train-vol-popover input[type="range"] {
+      width: 112px;
+      accent-color: var(--accent);
+    }
+    .train-vol-popover {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 8px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line);
+      background: var(--paper-card);
+      box-shadow: var(--shadow);
+      z-index: 30;
+    }
+    .train-vol-popover.open {
+      display: inline-flex;
+    }
+    .train-debug-badge {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(61, 52, 45, 0.85);
+      color: #fcf9f2;
+      font-size: 12px;
+      z-index: 15;
+    }
+
     .rain-full {
       position: fixed;
       inset: 0;
@@ -916,7 +988,17 @@
         umbrella: './umbrella.png', umbrella_shadow: './umbrella_shadow.png',
         basket: './basket.png', apple: './apple.png', pear: './pear.png', orange: './orange.png',
         banana: './banana.png', cabbage: './cabbage.png', cucumber: './cucumber.png', tomato: './tomato.png',
-        pyramid: './pyramid.png', bucket: './bucket.png', cloud: './cloud.png'
+        pyramid: './pyramid.png', bucket: './bucket.png', cloud: './cloud.png',
+        train_map: './map.jpg',
+        train_bridge: './bridge.png',
+        train_loco: './loco.png',
+        train_carriage: './carriage.png',
+        train_logs: './logs.png',
+        train_wheel_large: './wheel-large.png',
+        train_wheel_small: './wheel-small.png',
+        train_rod_main: './rod-main.png',
+        train_rod_crank: './rod-crank.png',
+        train_steam: './steam.png'
       };
 
       const CONNECT_ROUNDS = [
@@ -1002,6 +1084,7 @@
         { id: 'chalk',   title: 'Доска' },
         { id: 'sand',    title: 'Песочница' },
         { id: 'wood',    title: 'Кубики' },
+        { id: 'train',   title: 'Паровозик' },
         { id: 'rain',    title: 'Тихий дождь' }
       ];
 
@@ -1478,6 +1561,14 @@
             <rect x="42" y="42" width="22" height="22" rx="3" fill="#b58352" stroke="#8a6448" stroke-width="2.5"/>
             <polygon points="40,16 62,40 18,40" fill="#e0be92" stroke="#8a6448" stroke-width="2.5" stroke-linejoin="round"/>
           </svg>`,
+          train: `<svg viewBox="0 0 80 80" aria-hidden="true">
+            <rect x="14" y="28" width="44" height="24" rx="6" fill="#7c9aa6" stroke="#3d342d" stroke-width="2.5"/>
+            <rect x="42" y="20" width="16" height="16" rx="3" fill="#e2c598" stroke="#3d342d" stroke-width="2.5"/>
+            <rect x="20" y="16" width="10" height="12" rx="2" fill="#5e5750"/>
+            <circle cx="25" cy="56" r="7" fill="#c77b58" stroke="#3d342d" stroke-width="2.5"/>
+            <circle cx="48" cy="56" r="7" fill="#c77b58" stroke="#3d342d" stroke-width="2.5"/>
+            <path d="M10 64 H70" stroke="#8a6448" stroke-width="4" stroke-linecap="round"/>
+          </svg>`,
           rain: `<svg viewBox="0 0 80 80" aria-hidden="true">
             <path d="M22 46 H58 A12 12 0 0 0 58 22 A16 16 0 0 0 28 18 A12 12 0 0 0 22 46 Z" fill="#cfe0e8"/>
             <line x1="28" y1="54" x2="24" y2="66" stroke="#eef5f8" stroke-width="4" stroke-linecap="round"/>
@@ -1601,6 +1692,7 @@
         if (viewId === 'chalk')   renderChalk(panel, rightSlot);
         if (viewId === 'sand')    renderSand(panel, rightSlot);
         if (viewId === 'wood')    renderWood(panel, rightSlot);
+        if (viewId === 'train')   renderTrain(panel, rightSlot);
       }
 
       function renderHome() {
@@ -2809,6 +2901,428 @@
         viewCleanup = () => {
           blocks = [];
           selectedBlock = null;
+        };
+      }
+
+      function renderTrain(panel) {
+        const RIVER_BASE_GAIN = 0.045;
+
+        panel.innerHTML = `
+          <div class="train-stage" id="trainStage">
+            <div class="train-debug-badge" id="trainDebugBadge" style="display:none">
+              Разметка: клик — точка • C — копировать • Z — отмена • D — выход
+            </div>
+            <canvas class="train-canvas" id="trainCanvas"></canvas>
+            <div class="train-bar" id="trainBar">
+              <button class="chip-btn primary" id="trainPlayBtn" aria-label="Старт или пауза">▶ Пуск</button>
+              <label class="train-speed-wrap" for="trainSpeedRange">
+                <span>Скорость</span>
+                <input id="trainSpeedRange" type="range" min="0.4" max="1.8" step="0.05" value="1" />
+                <span id="trainSpeedVal">1.0×</span>
+              </label>
+              <button class="chip-btn" id="trainVolBtn" aria-expanded="false" aria-label="Громкость паровозика">
+                🔊
+              </button>
+              <div class="train-vol-popover" id="trainVolPopover" role="dialog" aria-label="Громкость паровозика">
+                <input id="trainVolRange" type="range" min="0" max="100" step="5" value="45" />
+                <span id="trainVolVal" style="font-size:13px;font-weight:600;min-width:36px;">45%</span>
+              </div>
+            </div>
+          </div>`;
+
+        const canvas = panel.querySelector('#trainCanvas');
+        const ctx = canvas.getContext('2d');
+        const playBtn = panel.querySelector('#trainPlayBtn');
+        const speedRange = panel.querySelector('#trainSpeedRange');
+        const speedVal = panel.querySelector('#trainSpeedVal');
+        const volBtn = panel.querySelector('#trainVolBtn');
+        const volPopover = panel.querySelector('#trainVolPopover');
+        const volRange = panel.querySelector('#trainVolRange');
+        const volVal = panel.querySelector('#trainVolVal');
+        const debugBadge = panel.querySelector('#trainDebugBadge');
+
+        const keys = {
+          map: 'train_map',
+          bridge: 'train_bridge',
+          loco: 'train_loco',
+          carriage: 'train_carriage',
+          logs: 'train_logs',
+          wheelLarge: 'train_wheel_large',
+          wheelSmall: 'train_wheel_small',
+          rodMain: 'train_rod_main',
+          rodCrank: 'train_rod_crank',
+          steam: 'train_steam'
+        };
+
+        const imgs = {};
+        Object.entries(keys).forEach(([k, assetKey]) => {
+          const img = new Image();
+          img.src = ASSET_MAP[assetKey] || '';
+          imgs[k] = img;
+        });
+
+        const resizeToMap = () => {
+          if (imgs.map.naturalWidth && imgs.map.naturalHeight) {
+            canvas.width = imgs.map.naturalWidth;
+            canvas.height = imgs.map.naturalHeight;
+          } else {
+            canvas.width = 900;
+            canvas.height = 1200;
+          }
+        };
+        resizeToMap();
+        imgs.map.addEventListener('load', resizeToMap, { once: true });
+
+        let trackPoints = [
+          { x: 0.44, y: 0.30 }, { x: 0.34, y: 0.24 }, { x: 0.33, y: 0.17 },
+          { x: 0.44, y: 0.13 }, { x: 0.62, y: 0.13 }, { x: 0.78, y: 0.16 },
+          { x: 0.88, y: 0.22 }, { x: 0.88, y: 0.30 }, { x: 0.80, y: 0.37 },
+          { x: 0.68, y: 0.41 }, { x: 0.56, y: 0.45 }, { x: 0.45, y: 0.49 },
+          { x: 0.33, y: 0.55 }, { x: 0.21, y: 0.61 }, { x: 0.13, y: 0.68 },
+          { x: 0.13, y: 0.77 }, { x: 0.24, y: 0.84 }, { x: 0.43, y: 0.87 },
+          { x: 0.65, y: 0.86 }, { x: 0.82, y: 0.79 }, { x: 0.91, y: 0.69 },
+          { x: 0.90, y: 0.58 }, { x: 0.83, y: 0.49 }, { x: 0.72, y: 0.41 },
+          { x: 0.58, y: 0.34 }
+        ];
+        const BRIDGE_OVERLAY = { x: 0.43, y: 0.27, w: 0.32, h: 0.22 };
+        const BRIDGE_TUNNEL_BOX = { x1: 0.46, y1: 0.36, x2: 0.62, y2: 0.49 };
+        const RIVER_PATH = [
+          { x: 0.17, y: 0.15 }, { x: 0.23, y: 0.21 }, { x: 0.14, y: 0.28 },
+          { x: 0.22, y: 0.34 }, { x: 0.31, y: 0.40 }, { x: 0.25, y: 0.47 },
+          { x: 0.20, y: 0.55 }, { x: 0.28, y: 0.62 }, { x: 0.38, y: 0.68 },
+          { x: 0.33, y: 0.77 }, { x: 0.16, y: 0.83 }
+        ];
+
+        const samplePath = (pts, t) => {
+          const n = pts.length;
+          const wrapped = ((t % 1) + 1) % 1;
+          const scaled = wrapped * n;
+          const i = Math.floor(scaled) % n;
+          const j = (i + 1) % n;
+          const lt = scaled - Math.floor(scaled);
+          const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[j], p3 = pts[(j + 1) % n];
+          const tt = lt * lt, ttt = tt * lt;
+          return {
+            x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * lt + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * tt + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * ttt) * canvas.width,
+            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * lt + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * tt + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * ttt) * canvas.height
+          };
+        };
+
+        const sampleOpen = (pts, t) => {
+          const c = Math.max(0, Math.min(1, t));
+          const sc = c * (pts.length - 1);
+          const i = Math.min(pts.length - 2, Math.floor(sc));
+          const lt = sc - i;
+          return {
+            x: (pts[i].x + (pts[i + 1].x - pts[i].x) * lt) * canvas.width,
+            y: (pts[i].y + (pts[i + 1].y - pts[i].y) * lt) * canvas.height
+          };
+        };
+
+        const isInTunnel = pos => {
+          const nx = pos.x / canvas.width, ny = pos.y / canvas.height;
+          return nx >= BRIDGE_TUNNEL_BOX.x1 && nx <= BRIDGE_TUNNEL_BOX.x2 && ny >= BRIDGE_TUNNEL_BOX.y1 && ny <= BRIDGE_TUNNEL_BOX.y2;
+        };
+
+        let audioCtx = null, riverGain = null, trainGain = null;
+        const ensureTrainAudio = () => {
+          if (audioCtx) {
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            return;
+          }
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+
+          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < data.length; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99765 * b0 + w * 0.099046;
+            b1 = 0.96300 * b1 + w * 0.2965164;
+            b2 = 0.57000 * b2 + w * 1.0526913;
+            data[i] = (b0 + b1 + b2 + w * 0.1848) * 0.08;
+          }
+          const riverSrc = audioCtx.createBufferSource();
+          riverSrc.buffer = buf;
+          riverSrc.loop = true;
+
+          const riverFilter = audioCtx.createBiquadFilter();
+          riverFilter.type = 'bandpass';
+          riverFilter.frequency.value = 540;
+          riverFilter.Q.value = 0.65;
+
+          riverGain = audioCtx.createGain();
+          riverGain.gain.value = 0.0001;
+          riverSrc.connect(riverFilter);
+          riverFilter.connect(riverGain);
+          riverGain.connect(audioCtx.destination);
+          riverSrc.start();
+
+          trainGain = audioCtx.createGain();
+          trainGain.gain.value = (Number(volRange.value) / 100) * 0.65;
+          trainGain.connect(audioCtx.destination);
+        };
+
+        const syncTrainAudio = active => {
+          if (!audioCtx || !riverGain || !trainGain) return;
+          const now = audioCtx.currentTime;
+          const muted = state.muted;
+          riverGain.gain.setTargetAtTime(!muted && active ? RIVER_BASE_GAIN : 0.0001, now, 0.15);
+          trainGain.gain.setTargetAtTime(!muted ? (Number(volRange.value) / 100) * 0.65 : 0.0001, now, 0.08);
+        };
+
+        const playChug = accent => {
+          if (!audioCtx || !trainGain || state.muted || !isPlaying) return;
+          const now = audioCtx.currentTime;
+          const dur = accent ? 0.13 : 0.1;
+          const buf = audioCtx.createBuffer(1, Math.max(1, Math.floor(audioCtx.sampleRate * dur)), audioCtx.sampleRate);
+          const out = buf.getChannelData(0);
+          for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(accent ? 360 : 420, now);
+          filter.frequency.exponentialRampToValueAtTime(210, now + dur);
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.001, now);
+          env.gain.linearRampToValueAtTime(accent ? 0.26 : 0.18, now + 0.02);
+          env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(filter); filter.connect(env); env.connect(trainGain);
+          src.start(now);
+        };
+
+        let isPlaying = false;
+        let speedMult = 1.0;
+        let progress = 0.08;
+        let lastTime = 0;
+        let chugTimer = 0, chugStep = 0, steamTimer = 0;
+        let debugMode = false;
+        let rafId = null;
+        let pausedByTab = false;
+
+        const steamPuffs = [];
+        const ripples = Array.from({ length: 18 }, (_, i) => ({
+          t: i / 18, speed: 0.025 + Math.random() * 0.015, size: 6 + Math.random() * 10, offset: (Math.random() - 0.5) * 14
+        }));
+
+        const drawWheel = (img, x, y, size, angle) => {
+          if (!img || !img.naturalWidth) return;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
+          ctx.restore();
+        };
+
+        const drawRod = (img, x1, y1, x2, y2, thickness) => {
+          if (!img || !img.naturalWidth) return;
+          const len = Math.hypot(x2 - x1, y2 - y1);
+          ctx.save();
+          ctx.translate(x1, y1);
+          ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
+          ctx.drawImage(img, -thickness * 0.4, -thickness * 0.5, len + thickness * 0.8, thickness);
+          ctx.restore();
+        };
+
+        const drawCar = (type, pos, nextPos, wheelAngle) => {
+          const dx = nextPos.x - pos.x;
+          const dy = nextPos.y - pos.y;
+          const facingRight = dx >= 0;
+          const tilt = Math.max(-0.18, Math.min(0.18, Math.atan2(dy, Math.abs(dx) || 1) * 0.35));
+          const baseScale = Math.max(0.055, Math.min(0.082, canvas.width / 14500));
+
+          ctx.save();
+          ctx.translate(pos.x, pos.y);
+          ctx.rotate(facingRight ? -tilt : tilt);
+          if (facingRight) ctx.scale(-1, 1);
+
+          if (type === 'loco' && imgs.loco.naturalWidth) {
+            const ratio = imgs.loco.naturalHeight / imgs.loco.naturalWidth;
+            const w = canvas.width * baseScale * 1.18;
+            const h = w * ratio;
+
+            ctx.drawImage(imgs.loco, -w * 0.5, -h * 0.86, w, h);
+
+            const wheelY = -h * 0.14;
+            const largeR = h * 0.24;
+            const smallR = h * 0.16;
+
+            drawWheel(imgs.wheelLarge, w * 0.21, wheelY, largeR, wheelAngle);
+            drawWheel(imgs.wheelSmall, -w * 0.06, wheelY + h * 0.02, smallR, wheelAngle * 1.35);
+            drawWheel(imgs.wheelSmall, -w * 0.25, wheelY + h * 0.02, smallR, wheelAngle * 1.35);
+
+            const crankR = largeR * 0.22;
+            drawRod(
+              imgs.rodMain,
+              w * 0.21 + Math.cos(wheelAngle) * crankR,
+              wheelY + Math.sin(wheelAngle) * crankR,
+              -w * 0.25 + Math.cos(wheelAngle) * crankR * 0.6,
+              wheelY + h * 0.02 + Math.sin(wheelAngle) * crankR * 0.6,
+              h * 0.075
+            );
+
+            const chimney = {
+              x: pos.x + (facingRight ? 1 : -1) * w * 0.25,
+              y: pos.y - h * 0.83
+            };
+            ctx.restore();
+            return chimney;
+          }
+
+          const img = type === 'carriage' ? imgs.carriage : imgs.logs;
+          if (img && img.naturalWidth) {
+            const ratio = img.naturalHeight / img.naturalWidth;
+            const factor = type === 'carriage' ? 0.96 : 0.92;
+            const w = canvas.width * baseScale * factor;
+            const h = w * ratio;
+
+            ctx.drawImage(img, -w * 0.5, -h * 0.86, w, h);
+
+            const wheelY = -h * 0.12;
+            const wheelSize = h * 0.21;
+            drawWheel(imgs.wheelSmall, -w * 0.25, wheelY, wheelSize, wheelAngle * 1.25);
+            drawWheel(imgs.wheelSmall, w * 0.25, wheelY, wheelSize, wheelAngle * 1.25);
+          }
+          ctx.restore();
+          return null;
+        };
+
+        const loop = ts => {
+          if (pausedByTab) return;
+          const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016;
+          lastTime = ts;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          if (imgs.map.naturalWidth) ctx.drawImage(imgs.map, 0, 0, canvas.width, canvas.height);
+
+          ripples.forEach(r => {
+            if (isPlaying) r.t = (r.t + r.speed * dt * (0.6 + speedMult * 0.4)) % 1;
+            const p = sampleOpen(RIVER_PATH, r.t);
+            ctx.strokeStyle = `rgba(255,255,255,${(Math.sin(r.t * Math.PI) * 0.35).toFixed(3)})`;
+            ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p.x + r.offset, p.y); ctx.quadraticCurveTo(p.x + r.offset + 6, p.y + r.size * 0.5, p.x + r.offset - 2, p.y + r.size); ctx.stroke();
+          });
+
+          if (isPlaying) {
+            progress = (progress + 0.032 * speedMult * dt) % 1;
+            chugTimer += dt * speedMult;
+            if (chugTimer >= 0.36) { chugTimer = 0; playChug(chugStep++ % 2 === 0); }
+          }
+
+          const wheelAngle = -progress * Math.PI * 36;
+          const cars = [
+            { type: 'loco', offset: 0 },
+            { type: 'carriage', offset: -0.036 },
+            { type: 'logs', offset: -0.070 }
+          ].map(c => {
+            const t = ((progress + c.offset) % 1 + 1) % 1;
+            const p = samplePath(trackPoints, t);
+            return { ...c, p, np: samplePath(trackPoints, t + 0.008), inTunnel: isInTunnel(p) };
+          });
+
+          const locoInTunnel = cars[0].inTunnel;
+          cars.filter(c => c.inTunnel).forEach(c => drawCar(c.type, c.p, c.np, wheelAngle));
+          if (imgs.bridge.naturalWidth) {
+            ctx.drawImage(imgs.bridge, BRIDGE_OVERLAY.x * canvas.width, BRIDGE_OVERLAY.y * canvas.height, BRIDGE_OVERLAY.w * canvas.width, BRIDGE_OVERLAY.h * canvas.height);
+          }
+          let chimney = null;
+          cars.filter(c => !c.inTunnel).forEach(c => {
+            const ch = drawCar(c.type, c.p, c.np, wheelAngle);
+            if (ch && !locoInTunnel) chimney = ch;
+          });
+
+          if (isPlaying && chimney && !locoInTunnel) {
+            steamTimer += dt * speedMult;
+            if (steamTimer >= 0.42) {
+              steamTimer = 0;
+              steamPuffs.push({ x: chimney.x, y: chimney.y, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 10, age: 0, life: 2.8, scale: 0.14 });
+            }
+          }
+          for (let i = steamPuffs.length - 1; i >= 0; i--) {
+            const s = steamPuffs[i];
+            s.age += dt;
+            if (s.age >= s.life) { steamPuffs.splice(i, 1); continue; }
+            s.x += s.vx * dt; s.y += s.vy * dt;
+            const lt = s.age / s.life;
+            if (imgs.steam.naturalWidth) {
+              const sz = imgs.steam.naturalWidth * (s.scale + lt * 0.14) * (canvas.width / 1000);
+              ctx.save(); ctx.globalAlpha = Math.max(0, Math.sin(lt * Math.PI) * 0.34);
+              ctx.drawImage(imgs.steam, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz); ctx.restore();
+            }
+          }
+
+          if (debugMode) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(200,70,50,0.85)'; ctx.lineWidth = 3; ctx.beginPath();
+            for (let t = 0; t <= 1; t += 0.01) { const p = samplePath(trackPoints, t); t === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); }
+            ctx.closePath(); ctx.stroke();
+            trackPoints.forEach(pt => { ctx.fillStyle = '#c84632'; ctx.beginPath(); ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 6, 0, Math.PI * 2); ctx.fill(); });
+            ctx.restore();
+          }
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+
+        playBtn.addEventListener('click', () => {
+          ensureTrainAudio();
+          isPlaying = !isPlaying;
+          playBtn.textContent = isPlaying ? '❚❚ Пауза' : '▶ Пуск';
+          syncTrainAudio(isPlaying);
+        });
+
+        speedRange.addEventListener('input', () => {
+          speedMult = Number(speedRange.value);
+          speedVal.textContent = `${speedMult.toFixed(1)}×`;
+        });
+
+        const setVolOpen = open => {
+          volPopover.classList.toggle('open', open);
+          volBtn.setAttribute('aria-expanded', String(open));
+        };
+        volBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          ensureTrainAudio();
+          setVolOpen(!volPopover.classList.contains('open'));
+        });
+        volRange.addEventListener('input', () => {
+          volVal.textContent = `${volRange.value}%`;
+          syncTrainAudio(isPlaying);
+        });
+        const onDocClick = e => { if (!volPopover.contains(e.target) && e.target !== volBtn) setVolOpen(false); };
+        document.addEventListener('click', onDocClick);
+
+        const onKey = e => {
+          if (e.key === 'Escape') setVolOpen(false);
+          if (e.key.toLowerCase() === 'd') { debugMode = !debugMode; debugBadge.style.display = debugMode ? 'block' : 'none'; }
+          else if (debugMode && e.key.toLowerCase() === 'z') trackPoints.pop();
+          else if (debugMode && e.key.toLowerCase() === 'c') {
+            navigator.clipboard?.writeText(JSON.stringify(trackPoints.map(p => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) }))));
+          }
+        };
+        window.addEventListener('keydown', onKey);
+
+        canvas.addEventListener('click', e => {
+          if (!debugMode) return;
+          const r = canvas.getBoundingClientRect();
+          trackPoints.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+        });
+
+        onPauseCallbacks.push(p => {
+          pausedByTab = p;
+          if (p) syncTrainAudio(false);
+          else { syncTrainAudio(isPlaying); rafId = requestAnimationFrame(loop); }
+        });
+
+        viewCleanup = () => {
+          pausedByTab = true;
+          if (rafId) cancelAnimationFrame(rafId);
+          document.removeEventListener('click', onDocClick);
+          window.removeEventListener('keydown', onKey);
+          try { riverGain && riverGain.gain.setValueAtTime(0.0001, audioCtx.currentTime); } catch (_) {}
+          try { audioCtx && audioCtx.close(); } catch (_) {}
         };
       }
 
