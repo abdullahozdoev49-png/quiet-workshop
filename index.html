@@ -799,17 +799,17 @@
       border: 2px solid #b69468;
       background: #f5efe2;
       box-shadow: inset 0 0 0 1px rgba(255, 250, 240, 0.5);
-      touch-action: manipulation;
+      touch-action: none;
     }
     .wood-bar {
       position: relative;
       width: 100%;
-      max-width: 640px;
+      max-width: 720px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: 10px 14px;
       border-radius: 18px;
       border: 2px solid var(--wood-dark);
@@ -830,9 +830,9 @@
       border: 1.5px solid #6b4526;
       background: linear-gradient(180deg, #f3dec0 0%, #d7b07f 100%);
       color: #3a2414;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
-      padding: 0 14px;
+      padding: 0 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -848,6 +848,10 @@
     .wood-btn.playing {
       background: linear-gradient(180deg, #c9d9be 0%, #8aa884 100%);
       color: #1f3021;
+    }
+    .wood-btn.active {
+      background: linear-gradient(180deg, #f0c97d 0%, #c77b58 100%);
+      color: #fff;
     }
     .wood-btn.icon-only {
       width: 44px;
@@ -867,7 +871,7 @@
     .wood-slider {
       -webkit-appearance: none;
       appearance: none;
-      width: 108px;
+      width: 102px;
       height: 8px;
       border-radius: 999px;
       background: #5a381d;
@@ -908,10 +912,11 @@
       transform: translateX(-50%);
       padding: 6px 12px;
       border-radius: 10px;
-      background: rgba(61, 52, 45, 0.88);
+      background: rgba(61, 52, 45, 0.92);
       color: #fcf9f2;
       font-size: 12px;
       z-index: 15;
+      text-align: center;
     }
 
     .rain-full {
@@ -1170,7 +1175,8 @@
         shadowSetIdx: 0,
         sortQueueIdx: 0,
         sizeSetIdx: 0,
-        fingerIdx: 0
+        fingerIdx: 0,
+        trainTrack: null
       };
 
       function loadState() {
@@ -1701,7 +1707,7 @@
         document.body.classList.toggle('no-hints', !e.target.checked);
       });
       document.getElementById('resetProgressBtn').addEventListener('click', () => {
-        saveState({ connectIdx: 0, halvesIdx: 0, shadowSetIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0 });
+        saveState({ connectIdx: 0, halvesIdx: 0, shadowSetIdx: 0, sortQueueIdx: 0, sizeSetIdx: 0, fingerIdx: 0, trainTrack: null });
         closeAdultModal();
         if (currentView !== 'home') openView(currentView);
       });
@@ -2973,29 +2979,28 @@
         };
       }
 
+      /* ========================= ПАРОВОЗИК: ОБЪЁМНЫЙ CANVAS + РЕДАКТОР ПУТИ + ТОННЕЛЬ ========================= */
       function renderTrain(panel) {
         const RIVER_BASE_GAIN = 0.045;
-
         panel.innerHTML = `
           <div class="train-stage" id="trainStage">
             <div class="train-debug-badge" id="trainDebugBadge" style="display:none">
-              Разметка: клик — точка • C — копировать • Z — отмена • D — выход
+              Режим пути: тяни точки • Клик по пустому — добавить • Shift+клик / ПКМ — метка «под аркой» (синий)
             </div>
             <canvas class="train-canvas" id="trainCanvas"></canvas>
             <div class="wood-bar" id="trainBar">
-              <button class="wood-btn" id="trainPlayBtn" aria-label="Старт или пауза">▶ Пуск</button>
+              <button class="wood-btn" id="trainPlayBtn">▶ Пуск</button>
               <label class="wood-speed" for="trainSpeedRange">
                 <span>Скорость</span>
                 <input class="wood-slider" id="trainSpeedRange" type="range" min="0.4" max="1.8" step="0.05" value="1" />
                 <span id="trainSpeedVal">1.0×</span>
               </label>
-              <button class="wood-btn icon-only" id="trainVolBtn" aria-expanded="false" aria-label="Громкость паровозика">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M4 10 H8 L13 6 V18 L8 14 H4 Z" fill="#4b2f19"/>
-                  <path d="M16.5 8.5 A4.5 4.5 0 0 1 16.5 15.5" fill="none" stroke="#4b2f19" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
+              <button class="wood-btn" id="trainEditBtn">Путь</button>
+              <button class="wood-btn" id="trainCopyBtn" style="display:none">Копия</button>
+              <button class="wood-btn icon-only" id="trainVolBtn" aria-expanded="false" aria-label="Громкость">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 10 H8 L13 6 V18 L8 14 H4 Z" fill="#4b2f19"/><path d="M16.5 8.5 A4.5 4.5 0 0 1 16.5 15.5" fill="none" stroke="#4b2f19" stroke-width="2.2" stroke-linecap="round"/></svg>
               </button>
-              <div class="wood-vol-popover" id="trainVolPopover" role="dialog" aria-label="Громкость паровозика">
+              <div class="wood-vol-popover" id="trainVolPopover">
                 <input class="wood-slider" id="trainVolRange" type="range" min="0" max="100" step="5" value="45" style="width:92px" />
                 <span id="trainVolVal">45%</span>
               </div>
@@ -3007,267 +3012,180 @@
         const playBtn = panel.querySelector('#trainPlayBtn');
         const speedRange = panel.querySelector('#trainSpeedRange');
         const speedVal = panel.querySelector('#trainSpeedVal');
+        const editBtn = panel.querySelector('#trainEditBtn');
+        const copyBtn = panel.querySelector('#trainCopyBtn');
         const volBtn = panel.querySelector('#trainVolBtn');
         const volPopover = panel.querySelector('#trainVolPopover');
         const volRange = panel.querySelector('#trainVolRange');
         const volVal = panel.querySelector('#trainVolVal');
         const debugBadge = panel.querySelector('#trainDebugBadge');
 
-        const keys = {
-          map: 'train_map',
-          bridge: 'train_bridge',
-          loco: 'train_loco',
-          carriage: 'train_carriage',
-          logs: 'train_logs',
-          wheelLarge: 'train_wheel_large',
-          wheelSmall: 'train_wheel_small',
-          rodMain: 'train_rod_main',
-          rodCrank: 'train_rod_crank',
-          steam: 'train_steam'
-        };
-
-        const imgs = {};
-        Object.entries(keys).forEach(([k, assetKey]) => {
-          const img = new Image();
-          img.src = ASSET_MAP[assetKey] || '';
-          imgs[k] = img;
-        });
+        const mapImg = new Image(); mapImg.src = ASSET_MAP.train_map;
+        const steamImg = new Image(); steamImg.src = ASSET_MAP.train_steam;
 
         const resizeToMap = () => {
-          if (imgs.map.naturalWidth && imgs.map.naturalHeight) {
-            canvas.width = imgs.map.naturalWidth;
-            canvas.height = imgs.map.naturalHeight;
-          } else {
-            canvas.width = 900;
-            canvas.height = 1200;
-          }
+          if (mapImg.naturalWidth && mapImg.naturalHeight) { canvas.width = mapImg.naturalWidth; canvas.height = mapImg.naturalHeight; }
+          else { canvas.width = 900; canvas.height = 1200; }
         };
         resizeToMap();
-        imgs.map.addEventListener('load', resizeToMap, { once: true });
+        mapImg.addEventListener('load', resizeToMap, { once: true });
 
-        let trackPoints = [
-          { x: 0.50, y: 0.37 }, { x: 0.37, y: 0.28 }, { x: 0.34, y: 0.19 },
-          { x: 0.45, y: 0.14 }, { x: 0.65, y: 0.14 }, { x: 0.80, y: 0.19 },
-          { x: 0.82, y: 0.28 }, { x: 0.72, y: 0.36 }, { x: 0.58, y: 0.42 },
-          { x: 0.43, y: 0.48 }, { x: 0.28, y: 0.55 }, { x: 0.20, y: 0.64 },
-          { x: 0.24, y: 0.74 }, { x: 0.40, y: 0.80 }, { x: 0.60, y: 0.80 },
-          { x: 0.76, y: 0.74 }, { x: 0.80, y: 0.64 }, { x: 0.72, y: 0.54 },
-          { x: 0.59, y: 0.46 }
-        ];
-        const BRIDGE_OVERLAY = { x: 0.43, y: 0.27, w: 0.32, h: 0.22 };
-        const BRIDGE_TUNNEL_BOX = { x1: 0.47, y1: 0.35, x2: 0.63, y2: 0.48 };
-        const RIVER_PATH = [
-          { x: 0.17, y: 0.15 }, { x: 0.23, y: 0.21 }, { x: 0.14, y: 0.28 },
-          { x: 0.22, y: 0.34 }, { x: 0.31, y: 0.40 }, { x: 0.25, y: 0.47 },
-          { x: 0.20, y: 0.55 }, { x: 0.28, y: 0.62 }, { x: 0.38, y: 0.68 },
-          { x: 0.33, y: 0.77 }, { x: 0.16, y: 0.83 }
-        ];
+        let trackPoints = Array.isArray(state.trainTrack) && state.trainTrack.length >= 6
+          ? state.trainTrack.map(p => ({ x: p.x, y: p.y, tunnel: !!p.tunnel }))
+          : [
+              { x: 0.50, y: 0.36, tunnel: false }, { x: 0.36, y: 0.27, tunnel: false }, { x: 0.35, y: 0.18, tunnel: false },
+              { x: 0.47, y: 0.14, tunnel: false }, { x: 0.66, y: 0.14, tunnel: false }, { x: 0.79, y: 0.20, tunnel: false },
+              { x: 0.79, y: 0.29, tunnel: false }, { x: 0.68, y: 0.36, tunnel: false }, { x: 0.55, y: 0.42, tunnel: true },
+              { x: 0.40, y: 0.49, tunnel: true }, { x: 0.24, y: 0.57, tunnel: false }, { x: 0.19, y: 0.67, tunnel: false },
+              { x: 0.26, y: 0.77, tunnel: false }, { x: 0.44, y: 0.82, tunnel: false }, { x: 0.66, y: 0.81, tunnel: false },
+              { x: 0.80, y: 0.73, tunnel: false }, { x: 0.80, y: 0.61, tunnel: false }, { x: 0.70, y: 0.50, tunnel: false },
+              { x: 0.58, y: 0.42, tunnel: true }
+            ];
 
-        const samplePath = (pts, t) => {
-          const n = pts.length;
-          const wrapped = ((t % 1) + 1) % 1;
-          const scaled = wrapped * n;
-          const i = Math.floor(scaled) % n;
-          const j = (i + 1) % n;
-          const lt = scaled - Math.floor(scaled);
+        let lut = [];
+        let totalLen = 1;
+        const evalSpline = (pts, t) => {
+          const n = pts.length, wrapped = ((t % 1) + 1) % 1, scaled = wrapped * n;
+          const i = Math.floor(scaled) % n, j = (i + 1) % n, lt = scaled - Math.floor(scaled);
           const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[j], p3 = pts[(j + 1) % n];
           const tt = lt * lt, ttt = tt * lt;
+          const tunnel = lt < 0.5 ? !!p1.tunnel : !!p2.tunnel;
           return {
             x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * lt + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * tt + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * ttt) * canvas.width,
-            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * lt + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * tt + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * ttt) * canvas.height
+            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * lt + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * tt + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * ttt) * canvas.height,
+            tunnel
           };
         };
 
-        const sampleOpen = (pts, t) => {
-          const c = Math.max(0, Math.min(1, t));
-          const sc = c * (pts.length - 1);
-          const i = Math.min(pts.length - 2, Math.floor(sc));
-          const lt = sc - i;
-          return {
-            x: (pts[i].x + (pts[i + 1].x - pts[i].x) * lt) * canvas.width,
-            y: (pts[i].y + (pts[i + 1].y - pts[i].y) * lt) * canvas.height
-          };
+        const rebuildLut = () => {
+          lut = []; let acc = 0, prev = evalSpline(trackPoints, 0);
+          const steps = 360;
+          for (let k = 0; k <= steps; k++) {
+            const t = k / steps, p = evalSpline(trackPoints, t);
+            if (k > 0) acc += Math.hypot(p.x - prev.x, p.y - prev.y);
+            lut.push({ t, d: acc, p }); prev = p;
+          }
+          totalLen = Math.max(1, acc);
         };
+        rebuildLut();
 
-        const isInTunnel = pos => {
-          const nx = pos.x / canvas.width, ny = pos.y / canvas.height;
-          return nx >= BRIDGE_TUNNEL_BOX.x1 && nx <= BRIDGE_TUNNEL_BOX.x2 && ny >= BRIDGE_TUNNEL_BOX.y1 && ny <= BRIDGE_TUNNEL_BOX.y2;
+        const sampleByDistance = dist => {
+          const target = ((dist % totalLen) + totalLen) % totalLen;
+          let lo = 0, hi = lut.length - 1;
+          while (lo < hi) { const mid = (lo + hi) >> 1; if (lut[mid].d < target) lo = mid + 1; else hi = mid; }
+          const cur = lut[lo], prev = lut[Math.max(0, lo - 1)];
+          const span = Math.max(0.0001, cur.d - prev.d);
+          const alpha = Math.max(0, Math.min(1, (target - prev.d) / span));
+          const x = prev.p.x + (cur.p.x - prev.p.x) * alpha;
+          const y = prev.p.y + (cur.p.y - prev.p.y) * alpha;
+          const ahead = lut[(lo + 6) % lut.length].p, behind = lut[(lo - 6 + lut.length) % lut.length].p;
+          const angle = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
+          return { x, y, angle, tunnel: !!(cur.p.tunnel && prev.p.tunnel) };
         };
 
         let audioCtx = null, riverGain = null, trainGain = null;
-        const ensureTrainAudio = () => {
-          if (audioCtx) {
-            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-            return;
-          }
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
+        const ensureAudio = () => {
+          if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {}); return; }
+          const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
           audioCtx = new Ctx();
-
-          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
-          const data = buf.getChannelData(0);
-          let b0 = 0, b1 = 0, b2 = 0;
-          for (let i = 0; i < data.length; i++) {
-            const w = Math.random() * 2 - 1;
-            b0 = 0.99765 * b0 + w * 0.099046;
-            b1 = 0.96300 * b1 + w * 0.2965164;
-            b2 = 0.57000 * b2 + w * 1.0526913;
-            data[i] = (b0 + b1 + b2 + w * 0.1848) * 0.08;
-          }
-          const riverSrc = audioCtx.createBufferSource();
-          riverSrc.buffer = buf;
-          riverSrc.loop = true;
-
-          const riverFilter = audioCtx.createBiquadFilter();
-          riverFilter.type = 'bandpass';
-          riverFilter.frequency.value = 540;
-          riverFilter.Q.value = 0.65;
-
-          riverGain = audioCtx.createGain();
-          riverGain.gain.value = 0.0001;
-          riverSrc.connect(riverFilter);
-          riverFilter.connect(riverGain);
-          riverGain.connect(audioCtx.destination);
-          riverSrc.start();
-
-          trainGain = audioCtx.createGain();
-          trainGain.gain.value = (Number(volRange.value) / 100) * 0.65;
-          trainGain.connect(audioCtx.destination);
+          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate), data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.08;
+          const riverSrc = audioCtx.createBufferSource(); riverSrc.buffer = buf; riverSrc.loop = true;
+          const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 540;
+          riverGain = audioCtx.createGain(); riverGain.gain.value = 0.0001;
+          riverSrc.connect(filter); filter.connect(riverGain); riverGain.connect(audioCtx.destination); riverSrc.start();
+          trainGain = audioCtx.createGain(); trainGain.gain.value = (Number(volRange.value) / 100) * 0.65; trainGain.connect(audioCtx.destination);
         };
-
-        const syncTrainAudio = active => {
+        const syncAudio = active => {
           if (!audioCtx || !riverGain || !trainGain) return;
           const now = audioCtx.currentTime;
-          const muted = state.muted;
-          riverGain.gain.setTargetAtTime(!muted && active ? RIVER_BASE_GAIN : 0.0001, now, 0.15);
-          trainGain.gain.setTargetAtTime(!muted ? (Number(volRange.value) / 100) * 0.65 : 0.0001, now, 0.08);
+          riverGain.gain.setTargetAtTime(!state.muted && active ? RIVER_BASE_GAIN : 0.0001, now, 0.15);
+          trainGain.gain.setTargetAtTime(!state.muted ? (Number(volRange.value) / 100) * 0.65 : 0.0001, now, 0.08);
         };
-
         const playChug = accent => {
           if (!audioCtx || !trainGain || state.muted || !isPlaying) return;
-          const now = audioCtx.currentTime;
-          const dur = accent ? 0.13 : 0.1;
-          const buf = audioCtx.createBuffer(1, Math.max(1, Math.floor(audioCtx.sampleRate * dur)), audioCtx.sampleRate);
-          const out = buf.getChannelData(0);
+          const now = audioCtx.currentTime, dur = accent ? 0.12 : 0.09;
+          const buf = audioCtx.createBuffer(1, Math.max(1, Math.floor(audioCtx.sampleRate * dur)), audioCtx.sampleRate), out = buf.getChannelData(0);
           for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
-          const src = audioCtx.createBufferSource();
-          src.buffer = buf;
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(accent ? 360 : 420, now);
-          filter.frequency.exponentialRampToValueAtTime(210, now + dur);
-          const env = audioCtx.createGain();
-          env.gain.setValueAtTime(0.001, now);
-          env.gain.linearRampToValueAtTime(accent ? 0.26 : 0.18, now + 0.02);
-          env.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          src.connect(filter); filter.connect(env); env.connect(trainGain);
-          src.start(now);
+          const src = audioCtx.createBufferSource(); src.buffer = buf;
+          const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(accent ? 350 : 410, now);
+          const env = audioCtx.createGain(); env.gain.setValueAtTime(0.001, now); env.gain.linearRampToValueAtTime(accent ? 0.24 : 0.16, now + 0.02); env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(filter); filter.connect(env); env.connect(trainGain); src.start(now);
         };
 
-        let isPlaying = false;
-        let speedMult = 1.0;
-        let progress = 0.06;
-        let lastTime = 0;
-        let chugTimer = 0, chugStep = 0, steamTimer = 0;
-        let debugMode = false;
-        let rafId = null;
-        let pausedByTab = false;
-
-        const smoothState = {
-          loco: { tilt: 0, dirX: 1 },
-          carriage: { tilt: 0, dirX: 1 },
-          logs: { tilt: 0, dirX: 1 }
-        };
-
+        let isPlaying = false, speedMult = 1.0, dist = 60, lastTime = 0, chugTimer = 0, chugStep = 0, steamTimer = 0;
+        let editMode = false, dragPtIdx = -1, rafId = null, pausedByTab = false;
+        const smoothAngles = [0, 0, 0];
         const steamPuffs = [];
-        const ripples = Array.from({ length: 16 }, (_, i) => ({
-          t: i / 16, speed: 0.025 + Math.random() * 0.015, size: 6 + Math.random() * 9, offset: (Math.random() - 0.5) * 14
-        }));
 
-        const drawWheel = (img, x, y, size, angle) => {
-          if (!img || !img.naturalWidth) return;
+        const drawVolumeCar = (type, sample, wheelAngle, dt, idx) => {
+          let diff = sample.angle - smoothAngles[idx];
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          smoothAngles[idx] += diff * Math.min(1, dt * 10);
+
+          const scale = Math.max(0.75, canvas.width / 1050);
           ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(angle);
-          ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
-          ctx.restore();
-        };
+          ctx.translate(sample.x, sample.y);
+          ctx.rotate(smoothAngles[idx]);
+          if (sample.tunnel) ctx.globalAlpha = 0.28;
 
-        const drawRod = (img, x1, y1, x2, y2, thickness) => {
-          if (!img || !img.naturalWidth) return;
-          const len = Math.hypot(x2 - x1, y2 - y1);
-          ctx.save();
-          ctx.translate(x1, y1);
-          ctx.rotate(Math.atan2(y2 - y1, x2 - x1));
-          ctx.drawImage(img, -thickness * 0.4, -thickness * 0.5, len + thickness * 0.8, thickness);
-          ctx.restore();
-        };
+          ctx.fillStyle = 'rgba(46, 35, 24, 0.24)';
+          ctx.beginPath(); ctx.ellipse(0, 8 * scale, type === 'loco' ? 30 * scale : 24 * scale, 7 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
-        const drawCar = (type, pos, prevPos, nextPos, wheelAngle, dt) => {
-          const vx = nextPos.x - prevPos.x;
-          const vy = nextPos.y - prevPos.y;
-          const st = smoothState[type];
-
-          if (Math.abs(vx) > 1.2) {
-            const targetSign = vx >= 0 ? 1 : -1;
-            st.dirX += (targetSign - st.dirX) * Math.min(1, dt * 6.5);
-          }
-          const facingRight = st.dirX >= 0;
-
-          const rawAngle = Math.atan2(vy, Math.hypot(vx, vy) || 1);
-          const targetTilt = Math.max(-0.12, Math.min(0.12, rawAngle * 0.28));
-          st.tilt += (targetTilt - st.tilt) * Math.min(1, dt * 7.5);
-
-          const baseScale = Math.max(0.052, Math.min(0.076, canvas.width / 15200));
-
-          ctx.save();
-          ctx.translate(pos.x, pos.y);
-          ctx.rotate(facingRight ? -st.tilt : st.tilt);
-          if (facingRight) ctx.scale(-1, 1);
-
-          if (type === 'loco' && imgs.loco.naturalWidth) {
-            const ratio = imgs.loco.naturalHeight / imgs.loco.naturalWidth;
-            const w = canvas.width * baseScale * 1.15;
-            const h = w * ratio;
-            ctx.drawImage(imgs.loco, -w * 0.5, -h * 0.84, w, h);
-
-            const wheelY = -h * 0.14;
-            const largeR = h * 0.23;
-            const smallR = h * 0.15;
-            drawWheel(imgs.wheelLarge, w * 0.21, wheelY, largeR, wheelAngle);
-            drawWheel(imgs.wheelSmall, -w * 0.06, wheelY + h * 0.02, smallR, wheelAngle * 1.35);
-            drawWheel(imgs.wheelSmall, -w * 0.25, wheelY + h * 0.02, smallR, wheelAngle * 1.35);
-
-            const crankR = largeR * 0.2;
-            drawRod(
-              imgs.rodMain,
-              w * 0.21 + Math.cos(wheelAngle) * crankR,
-              wheelY + Math.sin(wheelAngle) * crankR,
-              -w * 0.25 + Math.cos(wheelAngle) * crankR * 0.6,
-              wheelY + h * 0.02 + Math.sin(wheelAngle) * crankR * 0.6,
-              h * 0.07
-            );
-
-            const chimney = {
-              x: pos.x + (facingRight ? 1 : -1) * w * 0.24,
-              y: pos.y - h * 0.82
-            };
+          const drawWheel = (wx, wy, r) => {
+            ctx.save(); ctx.translate(wx, wy); ctx.rotate(wheelAngle);
+            ctx.fillStyle = '#3b322c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#c77b58'; ctx.lineWidth = 2.2 * scale; ctx.beginPath(); ctx.moveTo(-r * 0.75, 0); ctx.lineTo(r * 0.75, 0); ctx.moveTo(0, -r * 0.75); ctx.lineTo(0, r * 0.75); ctx.stroke();
             ctx.restore();
-            return chimney;
+          };
+
+          if (type === 'loco') {
+            const boilerGrad = ctx.createLinearGradient(0, -24 * scale, 0, 2 * scale);
+            boilerGrad.addColorStop(0, '#a8c3cc'); boilerGrad.addColorStop(0.55, '#6d8f9a'); boilerGrad.addColorStop(1, '#46616b');
+            ctx.fillStyle = boilerGrad;
+            ctx.beginPath(); ctx.roundRect(-24 * scale, -22 * scale, 48 * scale, 22 * scale, 9 * scale); ctx.fill();
+            ctx.strokeStyle = '#3a2b20'; ctx.lineWidth = 2 * scale; ctx.stroke();
+
+            const cabGrad = ctx.createLinearGradient(0, -34 * scale, 0, 0);
+            cabGrad.addColorStop(0, '#e5c191'); cabGrad.addColorStop(1, '#b07b4c');
+            ctx.fillStyle = cabGrad;
+            ctx.beginPath(); ctx.roundRect(-26 * scale, -32 * scale, 20 * scale, 30 * scale, 4 * scale); ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#8b5732';
+            ctx.beginPath(); ctx.roundRect(-29 * scale, -37 * scale, 26 * scale, 7 * scale, 3 * scale); ctx.fill();
+
+            ctx.fillStyle = '#4a423b';
+            ctx.beginPath(); ctx.roundRect(11 * scale, -33 * scale, 9 * scale, 13 * scale, 2 * scale); ctx.fill();
+
+            drawWheel(-16 * scale, 2 * scale, 6.5 * scale);
+            drawWheel(0, 2 * scale, 6.5 * scale);
+            drawWheel(16 * scale, 2 * scale, 8 * scale);
+            ctx.strokeStyle = '#e7d5b5'; ctx.lineWidth = 3 * scale; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-16 * scale, 2 * scale); ctx.lineTo(16 * scale, 2 * scale); ctx.stroke();
+
+            ctx.restore();
+            return sample.tunnel ? null : { x: sample.x + Math.cos(smoothAngles[idx] - Math.PI / 2) * 32 * scale, y: sample.y + Math.sin(smoothAngles[idx] - Math.PI / 2) * 32 * scale };
           }
 
-          const img = type === 'carriage' ? imgs.carriage : imgs.logs;
-          if (img && img.naturalWidth) {
-            const ratio = img.naturalHeight / img.naturalWidth;
-            const factor = type === 'carriage' ? 0.94 : 0.90;
-            const w = canvas.width * baseScale * factor;
-            const h = w * ratio;
-            ctx.drawImage(img, -w * 0.5, -h * 0.84, w, h);
-
-            const wheelY = -h * 0.12;
-            const wheelSize = h * 0.20;
-            drawWheel(imgs.wheelSmall, -w * 0.25, wheelY, wheelSize, wheelAngle * 1.25);
-            drawWheel(imgs.wheelSmall, w * 0.25, wheelY, wheelSize, wheelAngle * 1.25);
+          if (type === 'carriage') {
+            const g = ctx.createLinearGradient(0, -24 * scale, 0, 0);
+            g.addColorStop(0, '#dfbe92'); g.addColorStop(1, '#a97446');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.roundRect(-21 * scale, -22 * scale, 42 * scale, 20 * scale, 5 * scale); ctx.fill();
+            ctx.strokeStyle = '#3a2b20'; ctx.lineWidth = 2 * scale; ctx.stroke();
+            ctx.fillStyle = '#f3e5cb'; ctx.fillRect(-14 * scale, -17 * scale, 9 * scale, 8 * scale); ctx.fillRect(4 * scale, -17 * scale, 9 * scale, 8 * scale);
+            drawWheel(-12 * scale, 2 * scale, 6 * scale); drawWheel(12 * scale, 2 * scale, 6 * scale);
+          } else {
+            ctx.fillStyle = '#8b5b36';
+            ctx.beginPath(); ctx.roundRect(-21 * scale, -9 * scale, 42 * scale, 9 * scale, 3 * scale); ctx.fill();
+            [-14, -5, 4, 13].forEach((_, i) => {
+              ctx.fillStyle = i % 2 ? '#c99866' : '#b78250';
+              ctx.beginPath(); ctx.roundRect(-18 * scale, (-15 - (i % 2) * 5) * scale, 36 * scale, 6.5 * scale, 3 * scale); ctx.fill();
+              ctx.strokeStyle = '#4e331f'; ctx.lineWidth = 1.4 * scale; ctx.stroke();
+            });
+            drawWheel(-12 * scale, 2 * scale, 6 * scale); drawWheel(12 * scale, 2 * scale, 6 * scale);
           }
           ctx.restore();
           return null;
@@ -3275,145 +3193,96 @@
 
         const loop = ts => {
           if (pausedByTab) return;
-          const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016;
-          lastTime = ts;
+          const dt = lastTime ? Math.min(0.05, (ts - lastTime) / 1000) : 0.016; lastTime = ts;
           ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (mapImg.naturalWidth) ctx.drawImage(mapImg, 0, 0, canvas.width, canvas.height);
 
-          if (imgs.map.naturalWidth) ctx.drawImage(imgs.map, 0, 0, canvas.width, canvas.height);
-
-          ripples.forEach(r => {
-            if (isPlaying) r.t = (r.t + r.speed * dt * (0.6 + speedMult * 0.4)) % 1;
-            const p = sampleOpen(RIVER_PATH, r.t);
-            ctx.strokeStyle = `rgba(255,255,255,${(Math.sin(r.t * Math.PI) * 0.32).toFixed(3)})`;
-            ctx.lineWidth = 2; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(p.x + r.offset, p.y); ctx.quadraticCurveTo(p.x + r.offset + 5, p.y + r.size * 0.5, p.x + r.offset - 2, p.y + r.size); ctx.stroke();
-          });
-
-          if (isPlaying) {
-            progress = (progress + 0.032 * speedMult * dt) % 1;
+          if (isPlaying && !editMode) {
+            dist = (dist + canvas.width * 0.068 * speedMult * dt) % totalLen;
             chugTimer += dt * speedMult;
             if (chugTimer >= 0.36) { chugTimer = 0; playChug(chugStep++ % 2 === 0); }
           }
 
-          const wheelAngle = -progress * Math.PI * 36;
-          const cars = [
-            { type: 'loco', offset: 0 },
-            { type: 'carriage', offset: -0.042 },
-            { type: 'logs', offset: -0.082 }
-          ].map(c => {
-            const t = ((progress + c.offset) % 1 + 1) % 1;
-            const p = samplePath(trackPoints, t);
-            return {
-              ...c,
-              p,
-              pp: samplePath(trackPoints, t - 0.012),
-              np: samplePath(trackPoints, t + 0.012),
-              inTunnel: isInTunnel(p)
-            };
-          });
+          const s0 = sampleByDistance(dist);
+          const s1 = sampleByDistance(dist - canvas.width * 0.062);
+          const s2 = sampleByDistance(dist - canvas.width * 0.120);
+          const wheelAngle = -(dist / Math.max(1, canvas.width * 0.02));
 
-          const locoInTunnel = cars[0].inTunnel;
-          cars.filter(c => c.inTunnel).forEach(c => drawCar(c.type, c.p, c.pp, c.np, wheelAngle, dt));
-          if (imgs.bridge.naturalWidth) {
-            ctx.drawImage(imgs.bridge, BRIDGE_OVERLAY.x * canvas.width, BRIDGE_OVERLAY.y * canvas.height, BRIDGE_OVERLAY.w * canvas.width, BRIDGE_OVERLAY.h * canvas.height);
-          }
-          let chimney = null;
-          cars.filter(c => !c.inTunnel).forEach(c => {
-            const ch = drawCar(c.type, c.p, c.pp, c.np, wheelAngle, dt);
-            if (ch && !locoInTunnel) chimney = ch;
-          });
+          ctx.save(); ctx.strokeStyle = '#3d342d'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke(); ctx.restore();
 
-          if (isPlaying && chimney && !locoInTunnel) {
+          drawVolumeCar('logs', s2, wheelAngle * 1.15, dt, 2);
+          drawVolumeCar('carriage', s1, wheelAngle * 1.15, dt, 1);
+          const chimney = drawVolumeCar('loco', s0, wheelAngle, dt, 0);
+
+          if (isPlaying && chimney) {
             steamTimer += dt * speedMult;
-            if (steamTimer >= 0.42) {
-              steamTimer = 0;
-              steamPuffs.push({ x: chimney.x, y: chimney.y, vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 10, age: 0, life: 2.6, scale: 0.13 });
-            }
+            if (steamTimer >= 0.42) { steamTimer = 0; steamPuffs.push({ x: chimney.x, y: chimney.y, vx: (Math.random() - 0.5) * 8, vy: -18 - Math.random() * 10, age: 0, life: 2.4 }); }
           }
           for (let i = steamPuffs.length - 1; i >= 0; i--) {
-            const s = steamPuffs[i];
-            s.age += dt;
-            if (s.age >= s.life) { steamPuffs.splice(i, 1); continue; }
-            s.x += s.vx * dt; s.y += s.vy * dt;
-            const lt = s.age / s.life;
-            if (imgs.steam.naturalWidth) {
-              const sz = imgs.steam.naturalWidth * (s.scale + lt * 0.12) * (canvas.width / 1000);
-              ctx.save(); ctx.globalAlpha = Math.max(0, Math.sin(lt * Math.PI) * 0.32);
-              ctx.drawImage(imgs.steam, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz); ctx.restore();
-            }
+            const p = steamPuffs[i]; p.age += dt; if (p.age >= p.life) { steamPuffs.splice(i, 1); continue; }
+            p.x += p.vx * dt; p.y += p.vy * dt; const lt = p.age / p.life, sz = (18 + lt * 26) * (canvas.width / 900);
+            ctx.save(); ctx.globalAlpha = Math.max(0, Math.sin(lt * Math.PI) * 0.45);
+            if (steamImg.naturalWidth) ctx.drawImage(steamImg, p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+            else { ctx.fillStyle = '#fff9ef'; ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.4, 0, Math.PI * 2); ctx.fill(); }
+            ctx.restore();
           }
 
-          if (debugMode) {
+          if (editMode) {
             ctx.save();
-            ctx.strokeStyle = 'rgba(200,70,50,0.85)'; ctx.lineWidth = 3; ctx.beginPath();
-            for (let t = 0; t <= 1; t += 0.01) { const p = samplePath(trackPoints, t); t === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); }
-            ctx.closePath(); ctx.stroke();
-            trackPoints.forEach(pt => { ctx.fillStyle = '#c84632'; ctx.beginPath(); ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 6, 0, Math.PI * 2); ctx.fill(); });
+            ctx.strokeStyle = 'rgba(199, 123, 88, 0.9)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+            ctx.beginPath(); lut.forEach((item, i) => i ? ctx.lineTo(item.p.x, item.p.y) : ctx.moveTo(item.p.x, item.p.y)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+            trackPoints.forEach((pt, i) => {
+              const px = pt.x * canvas.width, py = pt.y * canvas.height;
+              ctx.fillStyle = pt.tunnel ? '#4e7999' : (i === dragPtIdx ? '#6f8f72' : '#c77b58');
+              ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+            });
             ctx.restore();
           }
           rafId = requestAnimationFrame(loop);
         };
         rafId = requestAnimationFrame(loop);
 
-        playBtn.addEventListener('click', () => {
-          ensureTrainAudio();
-          isPlaying = !isPlaying;
-          playBtn.textContent = isPlaying ? '❚❚ Пауза' : '▶ Пуск';
-          playBtn.classList.toggle('playing', isPlaying);
-          syncTrainAudio(isPlaying);
+        playBtn.addEventListener('click', () => { ensureAudio(); isPlaying = !isPlaying; playBtn.textContent = isPlaying ? '❚❚ Пауза' : '▶ Пуск'; playBtn.classList.toggle('playing', isPlaying); syncAudio(isPlaying); });
+        speedRange.addEventListener('input', () => { speedMult = Number(speedRange.value); speedVal.textContent = `${speedMult.toFixed(1)}×`; });
+        editBtn.addEventListener('click', () => {
+          editMode = !editMode; editBtn.classList.toggle('active', editMode); copyBtn.style.display = editMode ? 'inline-flex' : 'none'; debugBadge.style.display = editMode ? 'block' : 'none';
+          if (!editMode) { saveState({ trainTrack: trackPoints }); rebuildLut(); }
         });
-
-        speedRange.addEventListener('input', () => {
-          speedMult = Number(speedRange.value);
-          speedVal.textContent = `${speedMult.toFixed(1)}×`;
+        copyBtn.addEventListener('click', () => {
+          const json = JSON.stringify(trackPoints.map(p => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3), tunnel: !!p.tunnel })));
+          navigator.clipboard?.writeText(json).catch(() => {});
+          copyBtn.textContent = 'Скопировано'; setTimeout(() => { copyBtn.textContent = 'Копия'; }, 1200);
         });
-
-        const setVolOpen = open => {
-          volPopover.classList.toggle('open', open);
-          volBtn.setAttribute('aria-expanded', String(open));
-        };
-        volBtn.addEventListener('click', e => {
-          e.stopPropagation();
-          ensureTrainAudio();
-          setVolOpen(!volPopover.classList.contains('open'));
-        });
-        volRange.addEventListener('input', () => {
-          volVal.textContent = `${volRange.value}%`;
-          syncTrainAudio(isPlaying);
-        });
-        const onDocClick = e => { if (!volPopover.contains(e.target) && e.target !== volBtn) setVolOpen(false); };
+        volBtn.addEventListener('click', e => { e.stopPropagation(); ensureAudio(); const open = !volPopover.classList.contains('open'); volPopover.classList.toggle('open', open); volBtn.setAttribute('aria-expanded', String(open)); });
+        volRange.addEventListener('input', () => { volVal.textContent = `${volRange.value}%`; syncAudio(isPlaying); });
+        const onDocClick = e => { if (!volPopover.contains(e.target) && e.target !== volBtn) volPopover.classList.remove('open'); };
         document.addEventListener('click', onDocClick);
 
-        const onKey = e => {
-          if (e.key === 'Escape') setVolOpen(false);
-          if (e.key.toLowerCase() === 'd') { debugMode = !debugMode; debugBadge.style.display = debugMode ? 'block' : 'none'; }
-          else if (debugMode && e.key.toLowerCase() === 'z') trackPoints.pop();
-          else if (debugMode && e.key.toLowerCase() === 'c') {
-            navigator.clipboard?.writeText(JSON.stringify(trackPoints.map(p => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) }))));
+        const toNorm = e => { const r = canvas.getBoundingClientRect(); return { x: Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width)), y: Math.max(0.02, Math.min(0.98, (e.clientY - r.top) / r.height)) }; };
+        canvas.addEventListener('contextmenu', e => { if (editMode) e.preventDefault(); });
+        canvas.addEventListener('pointerdown', e => {
+          if (!editMode) return; const pt = toNorm(e);
+          let hit = -1, best = 0.045;
+          trackPoints.forEach((p, i) => { const d = Math.hypot(p.x - pt.x, p.y - pt.y); if (d < best) { best = d; hit = i; } });
+          if (hit >= 0) {
+            if (e.button === 2 || e.shiftKey) {
+              trackPoints[hit].tunnel = !trackPoints[hit].tunnel;
+              rebuildLut(); saveState({ trainTrack: trackPoints });
+              return;
+            }
+            dragPtIdx = hit; try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+          } else {
+            trackPoints.push({ ...pt, tunnel: false }); rebuildLut(); saveState({ trainTrack: trackPoints });
           }
-        };
-        window.addEventListener('keydown', onKey);
-
-        canvas.addEventListener('click', e => {
-          if (!debugMode) return;
-          const r = canvas.getBoundingClientRect();
-          trackPoints.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
         });
+        canvas.addEventListener('pointermove', e => { if (!editMode || dragPtIdx < 0) return; const pt = toNorm(e); trackPoints[dragPtIdx].x = pt.x; trackPoints[dragPtIdx].y = pt.y; rebuildLut(); });
+        const stopPt = () => { if (dragPtIdx >= 0) { dragPtIdx = -1; saveState({ trainTrack: trackPoints }); } };
+        canvas.addEventListener('pointerup', stopPt); canvas.addEventListener('pointercancel', stopPt);
 
-        onPauseCallbacks.push(p => {
-          pausedByTab = p;
-          if (p) syncTrainAudio(false);
-          else { syncTrainAudio(isPlaying); rafId = requestAnimationFrame(loop); }
-        });
-
-        viewCleanup = () => {
-          pausedByTab = true;
-          if (rafId) cancelAnimationFrame(rafId);
-          document.removeEventListener('click', onDocClick);
-          window.removeEventListener('keydown', onKey);
-          try { riverGain && riverGain.gain.setValueAtTime(0.0001, audioCtx.currentTime); } catch (_) {}
-          try { audioCtx && audioCtx.close(); } catch (_) {}
-        };
+        onPauseCallbacks.push(p => { pausedByTab = p; if (p) syncAudio(false); else { syncAudio(isPlaying); rafId = requestAnimationFrame(loop); } });
+        viewCleanup = () => { pausedByTab = true; if (rafId) cancelAnimationFrame(rafId); document.removeEventListener('click', onDocClick); try { riverGain && riverGain.gain.setValueAtTime(0.0001, audioCtx.currentTime); } catch (_) {} try { audioCtx && audioCtx.close(); } catch (_) {} };
       }
 
       function renderFullRain() {
